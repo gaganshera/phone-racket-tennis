@@ -3,9 +3,9 @@
 Two people play tennis on one Mac, each swinging an Android phone as the racket. Players run by themselves, so you
 only swing. Swings must feel immediate and be fair to both players.
 
-**Status, 27 December 2026:** step 1 is done. The owner played 42 balls, hit 34, and says hits land when the swing does.
-Step 2, the practice wall, is done too. Steps 3 to 5 are
-built. The owner has played the computer, but not yet two phones at once. This plan is a loose direction, not a strict spec: decide what is really needed.
+**Status, 27 December 2026:** steps 1 to 6 are built, tested and on `master`. The owner has played the wall and the computer
+on real phones. Still to do: a match with a phone in each hand, the retuned computer levels, and the fair phones check
+before two people play for points. This plan is a loose direction, not a strict spec: decide what is really needed.
 
 ## Rules for whoever builds this
 
@@ -217,7 +217,7 @@ counted as 19 swings in 20; the largest differences are shown too.
 - [x] A golden-evening stadium by the sea (`web/look/`), sculpted players with real strokes, and a game menu. Sharpness drops
   by itself if the Mac can't keep up. Measured on 27 December: 60 pictures a second without a miss, and
   23 to 31 ms from a swing's peak to its picture.
-- [ ] The owner has seen it and likes it.
+- [x] The owner has seen it: "Looks good now."
 
 ## Maybe: aiming by swing direction
 
