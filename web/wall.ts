@@ -2,6 +2,7 @@ import type { Hit } from '../shared/link.ts';
 import type { Player } from '../shared/messages.ts';
 import { turn } from '../shared/strokes.ts';
 import { WallRally, type Coming, type Fault } from '../shared/wall.ts';
+import { aimNote, aimOfHit, AIMS } from './aiming.ts';
 import { el, find, NAMES } from './dom.ts';
 import { Choice, Half, pop } from './hud.ts';
 import type { Link } from './link.ts';
@@ -36,7 +37,8 @@ export class Wall {
   private readonly note = el('p', { class: 'lead' });
   private readonly phones = new Choice<string>('Phone', {}, '1', (value) => this.choose(Number(value) as Player));
   private readonly hand = new Choice<'right' | 'left'>('Hand', { right: 'Right-handed', left: 'Left-handed' }, 'right', (value) => { settings.setLeftHanded(this.player, value === 'left'); this.choose(this.player); });
-  private readonly setup = el('div', { class: 'setup' }, el('h2', {}, 'Practice wall'), this.note, this.phones.root, this.hand.root,
+  private readonly aim = new Choice<'timing' | 'swing'>('Aim', AIMS, settings.aimBySwing() ? 'swing' : 'timing', (value) => { settings.setAimBySwing(value === 'swing'); this.tellAim(); });
+  private readonly setup = el('div', { class: 'setup' }, el('h2', {}, 'Practice wall'), this.note, this.phones.root, this.aim.root, this.hand.root,
     el('div', { class: 'go' }, el('button', { type: 'button', class: 'main', onclick: () => this.toggle() }, 'Start')));
   private readonly corner = el('div', { class: 'corner', hidden: true }, el('button', { type: 'button', onclick: () => this.toggle() }, 'Stop'), el('button', { type: 'button', onclick: () => void document.documentElement.requestFullscreen() }, 'Full screen'));
   private readonly link: Link;
@@ -65,7 +67,9 @@ export class Wall {
     this.choose(this.player);
     this.checkPhones();
     this.stage();
-    this.tell('Hit the ball as the ring closes on it. The wall sends every good one back.');
+    this.aim.value = settings.aimBySwing() ? 'swing' : 'timing';
+    this.aim.offer(AIMS);
+    this.tellAim();
     requestAnimationFrame(this.frame);
   }
 
@@ -144,8 +148,10 @@ export class Wall {
     if (this.running && !connected.some((p) => p.player === this.player)) this.stop('The phone disconnected. Open the racket app, then press Start.');
   }
 
-  private swing({ player, swing, at, power, speed }: Hit): void {
-    const { side } = this, { leftHanded } = this.rally, judged = this.running ? this.rally.swing(at, power) : null;
+  private swing(hit: Hit): void {
+    const { player, swing, at, power, speed } = hit, read = aimOfHit(this.link, hit);
+    let aim: number | null = null;
+    const { side } = this, { leftHanded } = this.rally, judged = this.running ? this.rally.swing(at, power, read && ((ballSide, error) => (aim = read(ballSide, error)))) : null;
     this.lastSwing = { at, power, error: judged?.error ?? 0 };
     if (judged) {
       const { verdict, error } = judged;
@@ -154,12 +160,12 @@ export class Wall {
       const spot = this.rally.ball(at);
       if (spot) getArena().hit(player, player === 1 ? spot : turn(spot), power, verdict === 'perfect', performance.now());
       this.half.hush();
-      this.half.judged(verdict, error, power);
+      this.half.judged(verdict, error, power, aim);
     } else {
       this.sound.whoosh(0);
       if (!this.running) this.tell(`Swing: ${Math.round(speed)}° a second, power ${Math.round(power * 100)}%.`);
     }
-    this.link.record({ player, swing, at, verdict: judged?.verdict ?? 'no ball', error: judged?.error ?? null, power, speed, side, leftHanded, during: this.running ? 'wall' : 'wall, stopped' });
+    this.link.record({ player, swing, at, verdict: judged?.verdict ?? 'no ball', error: judged?.error ?? null, power, speed, side, leftHanded, during: this.running ? 'wall' : 'wall, stopped', ...(aim === null ? {} : { aim }) });
   }
 
   private readonly frame = (): void => {
@@ -215,5 +221,6 @@ export class Wall {
     this.best.textContent = `Best ${Math.max(settings.bestRally(), hits)}`;
     if (hits && hits % 10 === 0) { getArena().stage.excite(0.8); this.sound.cheer(0.8); }
   }
+  private tellAim(): void { this.tell(aimNote(this.link, [this.player]) || 'Hit the ball as the ring closes on it. The wall sends every good one back.'); }
   private tell(text: string): void { this.note.textContent = text; }
 }

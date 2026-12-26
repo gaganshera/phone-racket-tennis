@@ -1,4 +1,5 @@
 import type { Info } from '../shared/link.ts';
+import { AimPage } from './aim.ts';
 import { Checks } from './checks.ts';
 import { el, find, NAMES } from './dom.ts';
 import { Link } from './link.ts';
@@ -11,7 +12,7 @@ import { Sound } from './sound.ts';
 import { drawIdle } from './views.ts';
 import { Wall } from './wall.ts';
 
-const PAGES = ['menu', 'pair', 'match', 'wall', 'play', 'checks'] as const;
+const PAGES = ['menu', 'pair', 'match', 'wall', 'aim', 'play', 'checks'] as const;
 type Page = (typeof PAGES)[number];
 
 const info = (await (await fetch('/api/info')).json()) as Info;
@@ -20,7 +21,7 @@ await document.fonts.load("800 40px 'Saira Variable'");
 const link = new Link(), sound = new Sound(), arena = getArena();
 document.body.prepend(arena.stage.canvas);
 buildPairPage(link, info);
-const play = new Play(link, sound), checks = new Checks(link, sound, play), wall = new Wall(link, sound), match = new MatchPage(link, sound);
+const play = new Play(link, sound), checks = new Checks(link, sound, play), wall = new Wall(link, sound), match = new MatchPage(link, sound), aim = new AimPage(link, sound);
 
 /** These pages show the stadium behind them, with nothing going on. */
 const QUIET: readonly Page[] = ['menu', 'pair', 'checks'];
@@ -43,7 +44,8 @@ function show(next: Page): void {
   if (next !== 'checks') checks.leave();
   wall.show(next === 'wall');
   match.show(next === 'match');
-  play.activate(next !== 'wall' && next !== 'match');
+  aim.show(next === 'aim');
+  play.activate(next !== 'wall' && next !== 'match' && next !== 'aim');
   play.show(next === 'play');
   if (QUIET.includes(next)) {
     sound.crowd(false);
@@ -59,7 +61,7 @@ function show(next: Page): void {
 const go = (text: string, next: Page, before?: () => void, small = false) =>
   el('button', { type: 'button', ...(small ? { class: 'small' } : {}), onclick: () => { sound.wake(); before?.(); show(next); } }, text);
 find('#menu').append(el('div', {}, el('h1', {}, 'Phantom', el('br'), 'Open', el('i')), el('p', { class: 'sub' }, 'Your phone is the racket.'), el('nav', { 'aria-label': 'Menu' },
-  go('Play the computer', 'match', () => settings.setMatchChoice('mode', 'computer')), go('Two players', 'match', () => settings.setMatchChoice('mode', 'two')), go('Practice wall', 'wall'), go('Warm-up', 'play'),
+  go('Play the computer', 'match', () => settings.setMatchChoice('mode', 'computer')), go('Two players', 'match', () => settings.setMatchChoice('mode', 'two')), go('Practice wall', 'wall'), go('Aim practice', 'aim'), go('Warm-up', 'play'),
   el('hr'), go('Connect phones', 'pair', undefined, true), go('Checks', 'checks', undefined, true))));
 /** A switch in the menu that says what it is set to. */
 const toggle = (text: string, get: () => boolean, set: (on: boolean) => void) => {
@@ -83,4 +85,4 @@ show(PAGES.includes(asked) ? asked : 'menu');
 requestAnimationFrame(() => requestAnimationFrame(() => find('#loading').classList.add('done')));
 
 // For the browser test.
-Object.assign(window, { tennis: { link, play, wall, match, arena, sound } });
+Object.assign(window, { tennis: { link, play, wall, match, aim, arena, sound } });

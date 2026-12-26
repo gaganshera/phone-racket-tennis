@@ -54,6 +54,15 @@ Choose **Play the computer** (one phone, three levels) or **Two players** (split
 - If a phone disconnects, the match waits for it and plays the point again.
 - To play both sides alone, hold a phone in each hand and choose left-handed for the left one.
 
+## Aiming
+
+Shots are aimed **by timing** unless you change it: early goes across the court, late down the line.
+
+You can also try aiming **by swing**, where the ball goes the way you swing. Choose **Aim practice** first: for about three
+minutes you hit towards a glowing target, the game learns what your aimed swings look like, and then it tests itself on new
+ones and tells you honestly how often it was right. Do it once for each phone and hand. Then switch **Aim** in a match or at
+the wall. With aim by swing, badly timed shots still drift wide.
+
 ## Practice wall
 
 Choose **Practice wall** and your phone, and press **Start**. The wall sends every good ball back and your player runs to it, so

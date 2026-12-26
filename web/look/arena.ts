@@ -36,6 +36,7 @@ export class Arena {
   private readonly wall = createWall();
   private readonly machines: Record<Player, THREE.Group>;
   private readonly kicks: Record<Player, { at: number; power: number }> = { 1: { at: -Infinity, power: 0 }, 2: { at: -Infinity, power: 0 } };
+  private readonly target = createTarget();
   private shot: Shot = { kind: 'menu' };
   private playSince = -Infinity;
   private last = 0;
@@ -48,7 +49,7 @@ export class Arena {
     farEnd.rotation.y = Math.PI;
     farEnd.add(this.athletes[2].group);
     this.machines = { 1: createMachine(1), 2: createMachine(2) };
-    scene.add(this.athletes[1].group, farEnd, this.effects.group, this.wall, this.machines[1], this.machines[2]);
+    scene.add(this.athletes[1].group, farEnd, this.effects.group, this.wall, this.target, this.machines[1], this.machines[2]);
     this.ball = new BallView(scene);
     const own = (layer: Player) => ({ coming: new BallView(scene, layer), returned: new BallView(scene, layer) });
     this.ownBalls = { 1: own(1), 2: own(2) };
@@ -76,6 +77,7 @@ export class Arena {
       group.traverse((o) => o.layers.set(game === 'warm-up' ? player : 0));
     }
     this.stage.shadowsPerView = game === 'warm-up';
+    this.target.visible = false;
     this.ball.hide();
     for (const { coming, returned } of [this.ownBalls[1], this.ownBalls[2]]) { coming.hide(); returned.hide(); }
   }
@@ -92,6 +94,11 @@ export class Arena {
     } else this.shot = shot === 'menu' ? { kind: 'menu' } : { kind: 'winner', player: shot, since: now };
   }
 
+  /** A glowing patch to aim at, this far across the court from the player's own end, or none. */
+  showTarget(x: number | null, player: Player, z = 0): void {
+    this.target.visible = x !== null;
+    if (x !== null) this.target.position.set((player === 1 ? 1 : -1) * x, 0.02, (player === 1 ? 1 : -1) * z);
+  }
   setMood(player: Player, mood: Mood): void { this.athletes[player].mood = mood; }
   startSwing(player: Player, now: number, toContact?: number): void { this.athletes[player].startSwing(now, toContact); }
   cancelSwing(player: Player): void { this.athletes[player].cancelSwing(); }
@@ -117,6 +124,7 @@ export class Arena {
       if (coming && left > 0 && left < 1) { const s = player === 1 ? coming.spot : turn(coming.spot); this.rings[player].show(s.x, s.y, s.z, left); } else this.rings[player].hide();
       this.follow(player, x, z, now, dt);
     }
+    if (this.target.visible) for (const o of this.target.children) ((o as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (o.userData.strength as number) * (0.8 + 0.2 * Math.sin(now / 170));
     this.effects.update(now);
     this.stage.render(now, this.pickCameras(now, places, shown));
   }
@@ -200,6 +208,31 @@ function createWall(): THREE.Group {
     group.add(post);
   }
   group.traverse((o) => { o.castShadow = o.receiveShadow = true; });
+  group.visible = false;
+  return group;
+}
+
+/** The patch to aim at: a soft glow with a bright edge. */
+function createTarget(): THREE.Group {
+  const group = new THREE.Group(), layer = (geometry: THREE.BufferGeometry, strength: number, map: THREE.Texture | null = null) => {
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, color: new THREE.Color(0xdcf03f).multiplyScalar(1.25), transparent: true, opacity: strength, depthWrite: false, fog: false }));
+    mesh.userData.strength = strength;
+    group.add(mesh);
+  };
+  layer(new THREE.CircleGeometry(1.25, 48).rotateX(-Math.PI / 2), 0.42);
+  layer(new THREE.RingGeometry(1.25, 1.4, 56).rotateX(-Math.PI / 2), 1);
+  // A beam of light, since the net hides most of the patch.
+  const fade = paint(4, 128, (g) => {
+    const up = g.createLinearGradient(0, 128, 0, 0);
+    up.addColorStop(0, 'rgba(255,255,255,0.95)');
+    up.addColorStop(0.35, 'rgba(255,255,255,0.5)');
+    up.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = up;
+    g.fillRect(0, 0, 4, 128);
+  });
+  layer(new THREE.CylinderGeometry(1.32, 1.32, 3.4, 48, 1, true).translate(0, 1.7, 0), 0.5, fade);
+  // Longer than wide, so it looks round from the player's eye.
+  group.scale.z = 1.9;
   group.visible = false;
   return group;
 }

@@ -35,7 +35,7 @@ button.main:hover { background: #ebfa6b; }
 #menu h1 i { display: inline-block; width: .19em; height: .19em; margin-left: .06em; border-radius: 50%; background: var(--ball); }
 #menu .sub { margin: 14px 0 30px 4px; font-size: 20px; color: var(--quiet); }
 #menu nav { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-left: -20px; }
-#menu nav button { padding: 8px 26px 9px 20px; border-radius: 6px; background: none; font-size: 29px; font-weight: 750; letter-spacing: -.01em; line-height: 1.15; }
+#menu nav button { padding: 6px 26px 7px 20px; border-radius: 6px; background: none; font-size: 29px; font-weight: 750; letter-spacing: -.01em; line-height: 1.15; }
 #menu nav button:hover, #menu nav button:focus-visible { outline: 0; translate: 10px 0; color: var(--ink); background: linear-gradient(90deg, var(--coral) 6px, var(--paper) 6px); box-shadow: 0 12px 30px rgb(6 20 26 / .35); }
 #menu nav button.small { padding: 5px 24px 6px 20px; font-size: 19px; font-weight: 650; color: var(--quiet); }
 #menu nav button.small:hover, #menu nav button.small:focus-visible { color: var(--ink); }
@@ -55,14 +55,21 @@ body.playing #connection, body.playing #back { display: none; }
 /* A game's setting-up card */
 .setup { position: absolute; left: clamp(24px, 6.5vw, 108px); top: 50%; translate: 0 -50%; width: 440px; padding: 30px 32px 32px; border-radius: 20px; background: var(--glass); backdrop-filter: blur(16px) saturate(1.2); animation: enter .4s cubic-bezier(.2, .8, .2, 1) backwards; }
 .setup .lead { margin-bottom: 22px; color: var(--quiet); }
+.result { margin-bottom: 18px; padding: 16px 18px; border-radius: 12px; background: rgb(255 255 255 / .1); }
+.result p { margin: 4px 0 12px; }
+.aims { display: flex; gap: 8px; }
+.aims button { flex: 1; padding: 8px 10px; }
+.call.aim { top: 10%; }
+#aim .half .say { top: 27%; }
+.call.aim .headline { font-size: 64px; }
 .setup .go { display: flex; gap: 10px; margin-top: 26px; }
 .setup .go .main { flex: 1; padding: 14px 20px; font-size: 21px; font-weight: 800; }
-fieldset { margin: 0 0 16px; padding: 0; border: 0; min-width: 0; }
-legend { padding: 0; margin-bottom: 6px; font-size: 15px; font-weight: 600; color: var(--quiet); }
+fieldset { margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 4px; font-size: 15px; font-weight: 600; color: var(--quiet); }
 .choices { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgb(255 255 255 / .1); }
 .choices label { flex: 1; position: relative; }
 .choices input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.choices span { display: block; padding: 8px 6px; border-radius: 9px; text-align: center; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.choices span { display: block; padding: 6px 6px; border-radius: 9px; text-align: center; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .choices input:hover + span { background: rgb(255 255 255 / .1); }
 .choices input:checked + span { background: var(--paper); color: var(--ink); }
 .choices input:focus-visible + span { outline: 3px solid var(--ball); outline-offset: 2px; }

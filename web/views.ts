@@ -32,7 +32,7 @@ export function drawMatch(now: number, match: Match, shown: readonly Player[]): 
 }
 
 /** The wall is always at the far end, so either player stands at the near one. Their colour comes from who they are. */
-export function drawWall(now: number, rally: WallRally, player: Player, running: boolean): void {
+export function drawWall(now: number, rally: Pick<WallRally, 'player' | 'ball' | 'coming' | 'leftHanded'>, player: Player, running: boolean): void {
   const arena = getArena(), me: Scene1 = { ...rally.player(now), leftHanded: rally.leftHanded, coming: running ? rally.coming : null, serving: false };
   const ball = running ? rally.ball(now) : null;
   arena.draw(now, { 1: player === 1 ? me : waiting(), 2: player === 2 ? me : waiting() }, ball && (player === 1 ? ball : turn(ball)), [player]);

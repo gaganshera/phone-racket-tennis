@@ -1,3 +1,4 @@
+import type { Shape } from './aim.ts';
 import type { Verdict } from './judge.ts';
 import type { PhoneInfo, Player, Reading } from './messages.ts';
 import type { Side } from './swing.ts';
@@ -16,6 +17,8 @@ export interface Hit {
   power: number;
   /** Extra milliseconds spent making sure the fastest moment had passed. */
   confirming: number; beyondLimit: boolean;
+  /** What the swing looked like, for aiming by swing. */
+  shape: Shape | null;
 }
 export type ToPage =
   | { type: 'clock'; id: number; time: number }
@@ -28,7 +31,7 @@ export type ToPage =
   | { type: 'knock'; player: Player; at: number; heardAt: number }
   | { type: 'other way'; player: Player; at: number };
 /** A swing, or a ball nobody hit: then `at` is when the ball arrived, and `swing` is 0. `at` is Node's time. */
-export interface SwingResult { player: Player; swing: number; at: number; verdict: Verdict | 'no ball' | 'miss' | 'no page'; error: number | null; power: number; speed: number; side: Side; leftHanded: boolean; during: string; /** The swing was a serve. */ serving?: boolean; /** Milliseconds from the hit to the Mac knowing of it. */ heardAfter?: number }
+export interface SwingResult { player: Player; swing: number; at: number; verdict: Verdict | 'no ball' | 'miss' | 'no page'; error: number | null; power: number; speed: number; side: Side; leftHanded: boolean; during: string; /** The swing was a serve. */ serving?: boolean; /** Where it was meant to go, in aim practice: -1 left, 1 right. */ target?: number; /** Where aiming by swing sent it. */ aim?: number; /** Milliseconds from the hit to the Mac knowing of it. */ heardAfter?: number }
 /** How a point ended, to tune the match on real play. */
 export interface PointResult { opponent: string; winner: string; reason: string; strokes: number; server: string; games: string; result: string }
 export type ToServer =

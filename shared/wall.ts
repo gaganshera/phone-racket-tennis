@@ -1,6 +1,6 @@
 import { BALL, COURT, isIn, position, timeAt, type Arc, type Spot } from './flight.ts';
 import { BallJudge, TIMING, type Judged } from './judge.ts';
-import { aimShot, along, dribble, HOME, meet, outward, RUN, Runner, strike, strikeNet, Timeline, type Coming } from './strokes.ts';
+import { aimShot, aimSwing, along, dribble, HOME, meet, outward, RUN, Runner, strike, strikeNet, Timeline, type Coming } from './strokes.ts';
 import type { Side } from './swing.ts';
 
 export { REACH, type Coming } from './strokes.ts';
@@ -53,12 +53,13 @@ export class WallRally {
 
   player(now: number): { x: number; z: number } { return this.runner.at(now); }
 
-  /** A swing at this moment. Returns null if it hit no ball. */
-  swing(at: number, power: number): Judged | null {
+  /** A swing at this moment. Returns null if it hit no ball. `aim` is as in a match. */
+  swing(at: number, power: number, aim?: (side: Side, error: number) => number | null): Judged | null {
     const { coming } = this, judged = this.judge.swing(at);
     if (!judged || !coming) return null;
     const { error } = judged, from = this.ball(at) ?? coming.spot;
-    const { x, z, intoNet } = aimShot(outward(coming.side, this.leftHanded), error, power);
+    const out = outward(coming.side, this.leftHanded), aimed = aim?.(coming.side, error) ?? null;
+    const { x, z, intoNet } = aimed === null ? aimShot(out, error, power) : aimSwing(aimed, out, error, power);
     this.coming = null;
     // What was planned for a ball that went past no longer happens.
     this.plan.clear();

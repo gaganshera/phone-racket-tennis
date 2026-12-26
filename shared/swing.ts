@@ -70,6 +70,9 @@ export class SwingDetector {
   private peak: { t: number; speed: number; forward: boolean; before: { t: number; speed: number } | null; after: { t: number; speed: number } | null } | null = null;
   private limit: { from: number; to: number } | null = null;
 
+  /** Which way is up, in the phone's own axes, after the last reading. */
+  get upwards(): readonly [number, number, number] { return this.up ?? [0, 1, 0]; }
+
   push(r: Reading): SwingEvent | null {
     const previous = this.previous;
     if (previous && r.t <= previous.t) return null;

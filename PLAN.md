@@ -219,10 +219,14 @@ counted as 19 swings in 20; the largest differences are shown too.
   23 to 31 ms from a swing's peak to its picture.
 - [x] The owner has seen it: "Looks good now."
 
-## Maybe: aiming by swing direction
+## On trial: aiming by swing (branch `aim-by-swing`)
 
-Study the saved swings first. **Switch only if** at least 9 in 10 go the intended way and both phones do equally well.
-Otherwise keep timing. Topspin from low-to-high swings can be judged from the same recordings.
+- [x] Studied 252 recorded swings. None was aimed, yet the heading at the hit varies by 29 to 36 degrees, while the whole
+  court is only about 11 degrees either way. So no fixed rule can work: the game learns each player's own aimed swings
+  (`shared/aim.ts`), from what is known by the moment of the hit.
+- [x] Aim practice: 40 swings to learn from, then 20 it has never seen as proof. Learning from made-up targets scores 50%.
+- [ ] The owner has done it. **Keep it only if** at least 17 of the 20 test swings go the right way, and it feels better in a
+  match. Otherwise delete the branch; `master` has never had it.
 
 ## What to reuse from Phantom Wheel
 

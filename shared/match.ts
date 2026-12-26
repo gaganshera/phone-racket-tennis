@@ -3,7 +3,7 @@ import { BALL, COURT, isIn, landsAgain, position, throwTo, type Arc, type Spot }
 import { aimOf, BallJudge, TIMING, type Judged, type Verdict } from './judge.ts';
 import type { Player } from './messages.ts';
 import { other, Score } from './score.ts';
-import { aimShot, along, dribble, meet, outward, RUN, Runner, strike, strikeNet, Timeline, turn, turnArc, wildness, type Coming, type Place } from './strokes.ts';
+import { aimShot, aimSwing, along, dribble, meet, outward, RUN, Runner, strike, strikeNet, Timeline, turn, turnArc, wildness, type Coming, type Place } from './strokes.ts';
 import type { Side } from './swing.ts';
 
 /** How the serve is tossed and where it goes. Metres and milliseconds. */
@@ -86,8 +86,11 @@ export class Match {
   coming(player: Player): Coming | null { return this.sides[player].coming; }
   isServing(player: Player): boolean { return this.phase === 'serving' && this.score.server === player; }
 
-  /** A player's swing at this moment. Returns null if it hit no ball. */
-  swing(player: Player, at: number, power: number): Judged | null {
+  /**
+   * A player's swing at this moment. Returns null if it hit no ball. `aim` says where the swing was aimed, -1 for far left
+   * and 1 for far right, given its side and timing error. Without it, or if it returns null, timing alone decides.
+   */
+  swing(player: Player, at: number, power: number, aim?: (side: Side, error: number) => number | null): Judged | null {
     const me = this.sides[player], { coming } = me, judged = me.judge.swing(at);
     if (!judged || !coming) return null;
     const now = this.ball(at), from = now ? this.seenBy(player, now) : coming.spot;
@@ -96,8 +99,9 @@ export class Match {
     this.plan.clear();
     this.arcs = this.arcs.filter((a) => a.at <= at);
     this.strokes++;
-    if (this.phase === 'serving') this.serve(player, at, from, judged.error, power);
-    else this.shoot(player, at, from, coming.side, judged.error, power);
+    const aimed = aim?.(coming.side, judged.error) ?? null;
+    if (this.phase === 'serving') this.serve(player, at, from, judged.error, power, aimed);
+    else this.shoot(player, at, from, coming.side, judged.error, power, aimed);
     return judged;
   }
 
@@ -141,18 +145,18 @@ export class Match {
     });
   }
 
-  private serve(player: Player, at: number, from: Spot, error: number, power: number): void {
+  private serve(player: Player, at: number, from: Spot, error: number, power: number, aim: number | null): void {
     const half = this.score.fromRight ? 1 : -1, hand = this.sides[player].leftHanded ? -1 : 1;
     // Into the box across the court. Perfect timing finds its middle; about 114 ms off misses it. Kinder than a rally
     // shot, since people swing earlier at a tossed ball: the owner by about 43 ms.
-    const x = -half * (COURT.halfWidth / 2) - hand * aimOf(error) * 2.2, z = -(4.5 + 1.3 * power + 2.5 * wildness(error, power));
+    const x = -half * (COURT.halfWidth / 2) + (aim === null ? -hand * aimOf(error) * 2.2 : aim * 1.45 - hand * aimOf(error) * 0.75), z = -(4.5 + 1.3 * power + 2.5 * wildness(error, power));
     const across = -x * half, good = across > -BALL && across < COURT.halfWidth + BALL && -z < SERVE.box + BALL;
     if (power < 0.5 && Math.abs(error) > 105) this.hitNet(player, at, from, x, (hits) => this.fault(player, 'net', hits));
     else this.send(player, at, from, { x, z }, 1.12 - 0.27 * power, 0, good, (lands) => this.fault(player, 'out', lands));
   }
 
-  private shoot(player: Player, at: number, from: Spot, side: Side, error: number, power: number): void {
-    const me = this.sides[player], { x, z, intoNet } = aimShot(outward(side, me.leftHanded), error, power);
+  private shoot(player: Player, at: number, from: Spot, side: Side, error: number, power: number, aim: number | null): void {
+    const me = this.sides[player], out = outward(side, me.leftHanded), { x, z, intoNet } = aim === null ? aimShot(out, error, power) : aimSwing(aim, out, error, power);
     me.runner.goTo(at + RUN.reaction, { x: 0, z: 13 });
     if (intoNet) this.hitNet(player, at, from, x, (hits) => this.point(other(player), 'net', hits));
     else this.send(player, at, from, { x, z }, (1.43 - 0.45 * power) * (Math.abs(error) <= TIMING.perfect ? 0.95 : 1), 4 * power, isIn(x, z), (lands) => this.point(other(player), 'out', lands));

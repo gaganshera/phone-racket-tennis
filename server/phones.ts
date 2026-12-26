@@ -1,5 +1,6 @@
 import { createSocket, type RemoteInfo, type Socket } from 'node:dgram';
 import { EventEmitter } from 'node:events';
+import { ShapeReader, type Shape } from '../shared/aim.ts';
 import { ClockMatcher } from '../shared/clock.ts';
 import { decode, encode, Kind, ReadingOrder, type Message, type PhoneInfo, type Player, type Reading } from '../shared/messages.ts';
 import { KnockDetector, SwingDetector, type Side } from '../shared/swing.ts';
@@ -19,7 +20,7 @@ const LONG_GAP = 100;
 interface Phone {
   player: Player; device: number; run: number; address: string; port: number;
   info: PhoneInfo; heard: number;
-  order: ReadingOrder; clock: ClockMatcher; swings: SwingDetector; otherWay: SwingDetector; knocks: KnockDetector;
+  order: ReadingOrder; clock: ClockMatcher; swings: SwingDetector; otherWay: SwingDetector; shapes: ShapeReader; knocks: KnockDetector;
   readings: Reading[]; count: number; lastArrival: number;
   swing: number;
   longestGap: number; longGaps: number;
@@ -37,7 +38,7 @@ export interface PhoneStatus {
 export interface PhoneEvents {
   start: [{ player: Player; swing: number; at: number }];
   cancel: [{ player: Player; swing: number }];
-  hit: [{ player: Player; device: number; swing: number; at: number; heardAt: number; speed: number; confirming: number; beyondLimit: boolean }];
+  hit: [{ player: Player; device: number; swing: number; at: number; heardAt: number; speed: number; confirming: number; beyondLimit: boolean; shape: Shape | null }];
   knock: [{ player: Player; at: number; heardAt: number }];
   /** A full swing the opposite way to the one asked for, such as a backhand at a forehand. */
   'other way': [{ player: Player; at: number }];
@@ -185,7 +186,7 @@ export class PhoneHub extends EventEmitter<PhoneEvents> {
       for (const [other, p] of this.phones) if (p.device === device) this.phones.delete(other);
       phone = {
         player, device, run, address: from.address, port: from.port, info, heard: now,
-        order: new ReadingOrder(), clock: new ClockMatcher(), swings: new SwingDetector(), otherWay: new SwingDetector(), knocks: new KnockDetector(),
+        order: new ReadingOrder(), clock: new ClockMatcher(), swings: new SwingDetector(), otherWay: new SwingDetector(), shapes: new ShapeReader(), knocks: new KnockDetector(),
         readings: [], count: 0, lastArrival: 0, swing: 0, longestGap: 0, longGaps: 0, gaps: [],
       };
       phone.swings.range = info.gyroscopeRange * DEGREES;
@@ -214,6 +215,7 @@ export class PhoneHub extends EventEmitter<PhoneEvents> {
     const ours = (t: number) => clock.toOurs(t) + correction.milliseconds;
     for (const reading of fresh) {
       const event = phone.swings.push(reading), knock = phone.knocks.push(reading), opposite = phone.otherWay.push(reading);
+      phone.shapes.push(reading, phone.swings.upwards);
       if (!clock.ready) continue;
       if (opposite?.type === 'hit') this.emit('other way', { player, at: ours(opposite.t) });
       if (knock !== null) this.emit('knock', { player, at: ours(knock), heardAt: now });
@@ -224,7 +226,7 @@ export class PhoneHub extends EventEmitter<PhoneEvents> {
       else if (event?.type === 'hit') {
         this.emit('hit', {
           player, device: phone.device, swing: phone.swing, at: ours(event.t), heardAt: now, speed: event.speed * correction.speed,
-          confirming: event.confirmedAt - event.t, beyondLimit: event.beyondLimit,
+          confirming: event.confirmedAt - event.t, beyondLimit: event.beyondLimit, shape: phone.shapes.at(event.t, phone.swings.side, phone.swings.leftHanded),
         });
       }
     }

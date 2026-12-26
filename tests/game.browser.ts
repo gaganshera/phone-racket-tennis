@@ -3,13 +3,14 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test as base, type Page } from '@playwright/test';
 import { startServer, type Running } from '../server/server.ts';
+import type { AimPage } from '../web/aim.ts';
 import type { Link } from '../web/link.ts';
 import type { Play } from '../web/play.ts';
 import type { MatchPage } from '../web/match.ts';
 import type { Wall } from '../web/wall.ts';
 import { PretendPhone } from '../tools/pretend-phone.ts';
 
-declare global { interface Window { tennis: { link: Link; play: Play; wall: Wall; match: MatchPage } } }
+declare global { interface Window { tennis: { link: Link; play: Play; wall: Wall; match: MatchPage; aim: AimPage } } }
 type Game = Running & { folder: string; phone(player: 1 | 2, more?: object): PretendPhone };
 
 const test = base.extend<{ game: Game }>({
@@ -158,12 +159,12 @@ test('match on two phones: rally, point, disconnect and go on', async ({ page, g
   }
   // Red serves, and they take turns. Then Red lets one go past.
   expect(who).toEqual([1, 2, 1, 2, 1, 2]);
-  await expect(page.locator('.call .headline')).toHaveText('0–15');
-  await expect(page.locator('.call .reason')).toHaveText('Red missed after 6 hits');
+  await expect(page.locator('#match .call .headline')).toHaveText('0–15');
+  await expect(page.locator('#match .call .reason')).toHaveText('Red missed after 6 hits');
   await expect(points(2)).toHaveText('15');
 
   phones[2].stop();
-  await expect(page.locator('.call .headline')).toHaveText('Blue\'s phone disconnected');
+  await expect(page.locator('#match .call .headline')).toHaveText('Blue\'s phone disconnected');
   phones[2] = game.phone(2, { device: 77 });
   await expect(page.locator('#match .half[data-player="1"] .detail')).toHaveText('Your serve', { timeout: 8000 });
   await page.waitForTimeout(1200);
@@ -171,7 +172,7 @@ test('match on two phones: rally, point, disconnect and go on', async ({ page, g
   expect(serve).toMatchObject({ player: 1, serving: true });
   phones[1].swingAt(serve.arrival, { speed: 1100, backswing: 0 });
   await expect(points(1)).toHaveText('15', { timeout: 8000 });
-  await expect(page.locator('.call .reason')).toHaveText('Ace');
+  await expect(page.locator('#match .call .reason')).toHaveText('Ace');
   await page.locator('#match').getByRole('button', { name: 'End match' }).click();
   await expect(page.locator('#match').getByRole('button', { name: 'Start match' })).toBeVisible();
   expect(problems).toEqual([]);
@@ -199,6 +200,43 @@ test('match against the computer', async ({ page, game }) => {
     await page.waitForTimeout(1500);
   }
   await expect(page.locator('.scoreboard tr[data-player="2"] .points')).toHaveText('15', { timeout: 10_000 });
+  expect(problems).toEqual([]);
+});
+
+test('aim practice learns, proves itself, and steers a wall rally', async ({ page, game }) => {
+  test.setTimeout(100_000);
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  const red = game.phone(1);
+  await page.goto(`${game.url}?quick#aim`);
+  await expect(page.locator('#aim .setup')).toContainText('Red: phone 1');
+  await page.waitForTimeout(1500);
+  await page.locator('#aim').getByRole('button', { name: 'Start' }).click();
+  let after = 0;
+  for (let n = 0; n < 16; n++) {
+    const ball = await page.waitForFunction((from) => {
+      const { next } = window.tennis.aim;
+      return next && next.arrival + performance.timeOrigin > from ? { ...next, arrival: next.arrival + performance.timeOrigin } : null;
+    }, after, { polling: 5 });
+    const { side, target, arrival } = (await ball.jsonValue())!;
+    after = arrival + 200;
+    red.swingAt(arrival - performance.timeOrigin, { side: side as 'forehand', aim: target * 0.8, speed: 900 });
+  }
+  await expect(page.locator('#aim .result h3')).toHaveText('It can read your aim', { timeout: 10_000 });
+  await expect(page.locator('#aim .result p')).toContainText('4 of 4 test swings');
+  await page.getByRole('button', { name: 'Aim by swing' }).click();
+  const [file] = (await readdir(join(game.folder, 'results'))).filter((f) => f.includes('aim-practice'));
+  expect(JSON.parse(await readFile(join(game.folder, 'results', file), 'utf8'))).toMatchObject({ pretend: true, quick: true, proof: { forehand: { right: 2, of: 2 } } });
+
+  // At the wall, timed perfectly, only the swing can send it left.
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Practice wall' }).click();
+  await expect(page.locator('#wall').getByRole('radio', { name: 'By swing' })).toBeChecked();
+  await page.locator('#wall').getByRole('button', { name: 'Start' }).click();
+  const wall = await page.waitForFunction(() => { const { coming } = window.tennis.wall; return coming ? { side: coming.side, at: coming.arrival + performance.timeOrigin } : null; }, undefined, { polling: 5 });
+  const { side, at } = (await wall.jsonValue())!;
+  red.swingAt(at - performance.timeOrigin, { side, aim: -0.8, speed: 900 });
+  await expect(page.locator('#wall .detail')).toContainText('aimed left');
   expect(problems).toEqual([]);
 });
 

@@ -80,6 +80,13 @@ export function aimShot(out: number, error: number, power: number): { x: number;
   return { x: -out * aimOf(error) * WIDEST, z: -(5.5 + 5 * power + 2.5 * wildness(error, power)), intoNet: power < 0.5 && Math.abs(error) > 90 };
 }
 /**
+ * Where a swing sends the ball when it is aimed by the swing itself. `aim` is -1 for far left and 1 for far right. Timing
+ * still matters a little: far off, it drags the ball wide the way it always did.
+ */
+export function aimSwing(aim: number, out: number, error: number, power: number): { x: number; z: number; intoNet: boolean } {
+  return { ...aimShot(out, error, power), x: aim * 3 - out * aimOf(error) * 1.3 };
+}
+/**
  * A full swing that is badly timed flies long: at full power, from about 94 ms off. 0 to 1. People swing hard by nature,
  * so this only touches the hardest swings.
  */

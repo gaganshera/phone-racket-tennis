@@ -19,6 +19,8 @@ export interface Swing {
   noise?: number;
   /** Largest value the gyroscope can report, in degrees per second. */
   range?: number;
+  /** Aimed left (-1) or right (1): the racket goes less or further back on that side. */
+  aim?: number;
   /** Which way is up in the phone's axes, when held as a racket with its long side level. */
   up?: [number, number, number];
 }
@@ -39,13 +41,13 @@ export const SWING_LENGTH = 1600;
 
 /** A made-up swing: backswing, pause, forward swing and follow-through. */
 export function makeSwing(swing: Swing = {}, random = randomFrom(1)): Reading[] {
-  const { side = 'forehand', leftHanded = false, speed = 900, backswing = 320, width = 130, between = 0, twist = 0, noise = 4, range = 2000, up = [0.94, 0, 0.342] } = swing;
+  const { side = 'forehand', leftHanded = false, speed = 900, backswing = 320, width = 130, between = 0, twist = 0, noise = 4, range = 2000, aim = 0, up = [0.94, 0, 0.342] } = swing;
   const forward = (side === 'forehand') !== leftHanded ? 1 : -1;
   const wobble = () => (random() + random() + random() - 1.5) * noise;
   const limit = (value: number) => Math.max(-range, Math.min(range, value)) * RADIANS;
   return Array.from({ length: SWING_LENGTH / STEP }, (_, i) => {
     const t = i * STEP, from = t - HIT_AT - between;
-    const back = t > 150 && t < 600 ? -backswing * Math.sin(((t - 150) / 450) * Math.PI) : 0;
+    const back = t > 150 && t < 600 ? -backswing * (1 + 0.5 * aim * forward) * Math.sin(((t - 150) / 450) * Math.PI) : 0;
     // The follow-through slows more gently than the swing speeds up.
     const main = speed * Math.exp(-0.5 * (from / (from < 0 ? width / 2.2 : width / 1.7)) ** 2);
     const turn = (back + main) * forward, twisting = twist * Math.exp(-0.5 * (from / 60) ** 2);

@@ -35,8 +35,8 @@ export class Half {
   }
 
   /** Perfect, Early or Late, with a meter that shows by how much. */
-  judged(verdict: Verdict, error: number, power: number): void {
-    this.say(verdict === 'perfect' ? 'Perfect' : verdict === 'early' ? 'Early' : 'Late', `${offBy(error)} · power ${Math.round(power * 100)}%`);
+  judged(verdict: Verdict, error: number, power: number, aim: number | null = null): void {
+    this.say(verdict === 'perfect' ? 'Perfect' : verdict === 'early' ? 'Early' : 'Late', `${offBy(error)} · power ${Math.round(power * 100)}%${aim === null ? '' : ` · aimed ${Math.abs(aim) < 0.25 ? 'middle' : aim < 0 ? 'left' : 'right'}`}`);
     this.verdict.classList.toggle('perfect', verdict === 'perfect');
     this.meter.hidden = false;
     // Gone before the next ball arrives, so it is never in the way.

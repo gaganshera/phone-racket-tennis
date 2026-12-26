@@ -4,6 +4,7 @@ import { Match, type MatchEvent } from '../shared/match.ts';
 import type { Player } from '../shared/messages.ts';
 import { other } from '../shared/score.ts';
 import type { Coming } from '../shared/strokes.ts';
+import { aimNote, aimOfHit, AIMS } from './aiming.ts';
 import { el, find, NAMES } from './dom.ts';
 import { Choice, Half, pop } from './hud.ts';
 import type { Link } from './link.ts';
@@ -42,8 +43,9 @@ export class MatchPage {
   private readonly level = this.choice<LevelName>('level', 'Level', { easy: LEVELS.easy.name, medium: LEVELS.medium.name, hard: LEVELS.hard.name });
   private readonly length = this.choice<'2' | '3'>('length', 'Length', { 2: 'First to 2 games', 3: 'First to 3 games' });
   private readonly phone = new Choice<string>('Phone', {}, '1', () => this.arrange());
+  private readonly aim = new Choice<'timing' | 'swing'>('Aim', AIMS, settings.aimBySwing() ? 'swing' : 'timing', (value) => { settings.setAimBySwing(value === 'swing'); this.arrange(); });
   private readonly hands = { 1: this.hand(1), 2: this.hand(2) };
-  private readonly setup = el('div', { class: 'setup' }, el('h2', {}, 'New match'), this.lead, this.mode.root, this.level.root, this.phone.root, this.length.root, this.hands[1].root, this.hands[2].root,
+  private readonly setup = el('div', { class: 'setup' }, el('h2', {}, 'New match'), this.lead, this.mode.root, this.level.root, this.phone.root, this.length.root, this.aim.root, this.hands[1].root, this.hands[2].root,
     el('div', { class: 'go' }, el('button', { type: 'button', class: 'main', onclick: () => this.toggle() }, 'Start match')));
   private readonly pauseButton = el('button', { type: 'button', onclick: () => this.toggle() }, 'Pause');
   private readonly corner = el('div', { class: 'corner', hidden: true }, this.pauseButton, el('button', { type: 'button', onclick: () => this.finish() }, 'End match'), el('button', { type: 'button', onclick: () => void document.documentElement.requestFullscreen() }, 'Full screen'));
@@ -75,9 +77,10 @@ export class MatchPage {
     if (!visible) return;
     this.mode.value = settings.matchChoice('mode', 'computer') as 'computer' | 'two';
     this.mode.offer({ computer: 'The computer', two: 'Two phones' });
+    this.aim.value = settings.aimBySwing() ? 'swing' : 'timing';
+    this.aim.offer(AIMS);
     this.checkPhones();
     this.finish();
-    this.lead.textContent = 'Swing as the ring closes on the ball, for the serve too.';
     requestAnimationFrame(this.frame);
   }
 
@@ -111,6 +114,7 @@ export class MatchPage {
       if (this.visible && playing) this.askFor(player, 'forehand');
     }
     this.board.classList.toggle('middle', two);
+    this.lead.textContent = aimNote(this.link, this.people) || 'Swing as the ring closes on the ball, for the serve too.';
   }
 
   private toggle(): void {
@@ -204,8 +208,10 @@ export class MatchPage {
 
   private pan(player: Player): number { return this.people.length === 1 ? 0 : player === 1 ? -0.6 : 0.6; }
 
-  private swing({ player, swing, at, power, speed }: Hit): void {
-    const person = this.halves[player], serving = this.match?.isServing(player) ?? false, judged = this.match?.swing(player, at, power) ?? null;
+  private swing(hit: Hit): void {
+    const { player, swing, at, power, speed } = hit, read = aimOfHit(this.link, hit);
+    let aim: number | null = null;
+    const person = this.halves[player], serving = this.match?.isServing(player) ?? false, judged = this.match?.swing(player, at, power, read && ((side, error) => (aim = read(side, error)))) ?? null;
     person.swungAt = at;
     if (judged) {
       const { verdict, error } = judged;
@@ -213,11 +219,11 @@ export class MatchPage {
       this.sound.hit(power, verdict === 'perfect', this.pan(player));
       this.flash(player, at, power, verdict === 'perfect');
       person.half.hush();
-      person.half.judged(verdict, error, power);
+      person.half.judged(verdict, error, power, aim);
     } else this.sound.whoosh(this.pan(player));
     this.link.record({
       player, swing, at, verdict: judged?.verdict ?? 'no ball', error: judged?.error ?? null, power, speed, side: person.side, leftHanded: settings.leftHanded(player),
-      during: this.match ? 'match' : 'match, stopped', serving,
+      during: this.match ? 'match' : 'match, stopped', serving, ...(aim === null ? {} : { aim }),
     });
   }
 
