@@ -155,18 +155,30 @@ function createCrowd(seats: Seat[]): THREE.Group {
     new THREE.CapsuleGeometry(0.09, 0.3, 1, 5).rotateX(1.35).translate(0.1, 0.24, 0.2),
     new THREE.CapsuleGeometry(0.05, 0.24, 1, 4).rotateX(1.0).rotateZ(-0.2).translate(-0.2, 0.46, 0.14),
     new THREE.CapsuleGeometry(0.05, 0.24, 1, 4).rotateX(1.0).rotateZ(0.2).translate(0.2, 0.46, 0.14),
-  ].map((part) => part.toNonIndexed()));
+  ].map((part, i) => {
+    const whole = part.toNonIndexed();
+    // Which corners belong to an arm, and to which side, so the arms can swing up from the shoulder.
+    whole.setAttribute('arm', new THREE.Float32BufferAttribute(new Float32Array(whole.attributes.position.count).fill(i === 3 ? -1 : i === 4 ? 1 : 0), 1));
+    return whole;
+  }));
   const head = new THREE.SphereGeometry(0.115, 9, 6).scale(0.92, 1.1, 1).translate(0, 0.86, 0.01);
   const hair = new THREE.SphereGeometry(0.127, 9, 4, 0, Math.PI * 2, 0, 1.75).scale(0.95, 1.05, 1.02).rotateX(-0.32).translate(0, 0.875, 0);
   const alive = (material: THREE.MeshStandardMaterial) => {
     material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, { wind, cheer });
-      shader.vertexShader = `uniform float wind, cheer; attribute float mood;\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
+      shader.vertexShader = `uniform float wind, cheer; attribute float mood;\n#ifdef HAS_ARMS\nattribute float arm;\n#endif\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
         float eager = smoothstep(mood * 0.75, mood * 0.75 + 0.25, cheer);
         float sway = sin(wind * (1.1 + mood) + mood * 40.0);
         transformed.x += sway * 0.018 * position.y;
         transformed.z += cos(wind * 0.7 + mood * 23.0) * 0.012 * position.y;
-        transformed.y += smoothstep(0.17, 0.25, abs(position.x)) * eager * 0.42 * step(0.3, position.y);
+        #ifdef HAS_ARMS
+        if (arm != 0.0) {
+          float lift = eager * (1.85 + 0.35 * sin(wind * 8.0 + mood * 30.0)), c = cos(lift), s = sin(lift);
+          vec3 fromShoulder = transformed - vec3(arm * 0.17, 0.58, 0.05);
+          transformed.y = 0.6 + (fromShoulder.y * c + fromShoulder.z * s) * (1.0 + eager * 0.5);
+          transformed.z = 0.03 + fromShoulder.z * c - fromShoulder.y * s;
+        }
+        #endif
         transformed.y += eager * (0.16 + 0.15 * abs(sin(wind * (7.0 + 3.0 * mood) + mood * 30.0)));`);
     };
     return material;
@@ -174,7 +186,9 @@ function createCrowd(seats: Seat[]): THREE.Group {
   const mood = new THREE.InstancedBufferAttribute(new Float32Array(taken.length).map(() => random()), 1);
   const make = (geometry: THREE.BufferGeometry, pick: () => THREE.Color, shadow: boolean) => {
     geometry.setAttribute('mood', mood);
-    const mesh = new THREE.InstancedMesh(geometry, alive(new THREE.MeshStandardMaterial({ roughness: 0.9 })), taken.length);
+    const material = alive(new THREE.MeshStandardMaterial({ roughness: 0.9 }));
+    if (geometry.hasAttribute('arm')) material.defines = { ...material.defines, HAS_ARMS: '' };
+    const mesh = new THREE.InstancedMesh(geometry, material, taken.length);
     taken.forEach((_, i) => mesh.setColorAt(i, pick()));
     mesh.castShadow = false;
     mesh.receiveShadow = shadow;
