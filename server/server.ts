@@ -139,7 +139,7 @@ export async function startServer({ root, data = root, webPort = 8000, udpPort =
   });
   const results = new Map<number, SwingResult>();
 
-  /** Keeps the raw motion around a swing or a missed ball, to tune the detector. Step 3 needs it too. */
+  /** Keeps the raw motion around a swing or a missed ball, to tune the detector and study aiming. */
   const record = (result: SwingResult) => {
     const phone = hub.status().find((p) => p.player === result.player);
     const motion = hub.motion(result.player, result.at - 1200, result.at + 500);

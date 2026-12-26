@@ -2,10 +2,11 @@ import type { Reading } from './messages.ts';
 
 const DEGREES = 180 / Math.PI;
 
-/** Tuned on 48 real swings from 26 December 2026; keep testing changes on recordings. Speeds are in degrees per second, times in milliseconds. */
+/** Tuned on 48 real swings and 7 false ones from 26 December 2026; keep testing changes on recordings. Speeds are in degrees per second, times in milliseconds. */
 export const SWING = {
   startSpeed: 220, startReadings: 2,
-  hitSpeed: 260,
+  /** Bringing the racket back from a backswing reached 325; the next real swing above that was 352. */
+  hitSpeed: 340,
   /** The hit is confirmed once the speed has fallen for this many readings. */
   fallingReadings: 3,
   /** Or once it is below this share of the fastest, for a phone that sometimes repeats a value. */

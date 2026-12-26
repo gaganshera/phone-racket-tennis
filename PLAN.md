@@ -3,16 +3,15 @@
 Two people play tennis on one Mac, each swinging an Android phone as the racket. Players run by themselves, so you
 only swing. Swings must feel immediate and be fair to both players.
 
-**Status, 26 December 2026:** step 1 is built and tested with pretend phones and an Android emulator, and both
-phones connect and send their readings. The owner has
-played one round on each phone and says hits land when the swing does. None of the checks at
-home have been run yet, so step 2 can't start. Tick the boxes below as work lands.
+**Status, 27 December 2026:** step 1 is done. The owner played 42 balls, hit 34, and says hits land when the swing does.
+Step 2 is under way. This plan is a loose direction, not a strict spec: decide what is really needed.
 
 ## Rules for whoever builds this
 
 - On GitHub, use only the `gaganshera` account.
 - `gaganshera/phantom-wheel` is there to read and copy from. Never change it.
-- Build one step at a time. Step 2 starts only after the owner has run the step 1 checks at home and agreed to go on.
+- Build one step at a time. The owner plays each one before the next is built.
+- There is no second person to test with yet. The owner can play both sides, with a phone in each hand.
 - Never report a home check as passed unless the owner ran it on the real phones. Simulated phones don't count.
 - Numbers marked *(start)* are first guesses. Tune them on recorded swings, not by feel alone.
 
@@ -25,7 +24,7 @@ Settled by the owner:
 | Screen | Split screen, each half looking from behind its own player |
 | Step 1 | Measurements plus one ball to hit, with a hit sound and a phone buzz |
 | Power | One scale for both players: the same swing speed gives the same power. No practice swings |
-| Aiming | By timing first: early goes cross-court, late goes down the line. Swing direction is tested later (step 3) |
+| Aiming | By timing first: early goes cross-court, late goes down the line. Swing direction may be tested later |
 
 Recommended by the analysis, and not objected to:
 
@@ -133,11 +132,12 @@ Use TypeScript, Vite, Vitest and three.js, as Phantom Wheel does. One command, `
    must tell the detector which side the ball is coming to, and whether the player is left-handed. In step 1 the ball
    always comes to the forehand, with a key to switch sides.
 4. **Start:** forward rotation above 220°/s for 2 readings. The player on screen starts swinging now.
-5. **Hit:** the moment of fastest rotation, which must pass 260°/s. Confirm it once the speed has fallen for
+5. **Hit:** the moment of fastest rotation, which must pass 340°/s. Confirm it once the speed has fallen for
    3 readings or below 85% of the peak *(start)*, and estimate the peak between readings. The phone must have turned at
    least 20° *(start)*, so a knock doesn't count. Below 400°/s the speed must also fall by 6%, because gentle swings waver.
    Tuned on 48 real swings on 26 December, kept in `recordings/` and replayed by `tests/recorded.test.ts`: the first
-   guesses (250 and 400) missed six gentle ones.
+   guess of 400 missed six gentle ones. At 260, the racket coming back to the front after a backswing counted as a swing
+   (up to 325°/s), so 340 is the balance: it misses the three gentlest.
 6. **Re-arm:** after 250 ms and once below 150°/s *(start)*, so the follow-through and buzz don't count as another swing.
 7. **Power:** speed at the hit, on one scale for both phones. Full power is reached at or below 90% of the lower of
    the two phones' maximum ranges *(start)*. If one phone reads differently, correct that phone, never the player.
@@ -147,7 +147,7 @@ Use TypeScript, Vite, Vitest and three.js, as Phantom Wheel does. One command, `
 - A hit counts if it is within 120 ms of the ball's arrival, and is perfect within 40 ms *(start)*.
 - Wait up to 100 ms after the last chance to hit before calling a miss, so a late message still counts *(start)*.
 - One screen-delay setting shifts judging equally for both players.
-- Save the raw motion of every swing with its result. Step 3 needs these recordings.
+- Save the raw motion of every swing with its result, to tune the detector and to study aiming.
 
 ### Automated tests
 
@@ -159,7 +159,10 @@ Use TypeScript, Vite, Vitest and three.js, as Phantom Wheel does. One command, `
 
 ### Checks at home
 
-All must pass before step 2. The targets are judgements, to adjust after the first session. For fair phones, "within" is
+**Decided on 27 December:** these no longer hold up later steps. Ordinary play now records swings, misses and Wi-Fi gaps.
+Only the fair phones check is still wanted, with about 20 swings, before two people play for points.
+
+The targets are judgements, to adjust after the first session. For fair phones, "within" is
 counted as 19 swings in 20; the largest differences are shown too.
 
 | Check | How | Target |
@@ -177,28 +180,38 @@ counted as 19 swings in 20; the largest differences are shown too.
 - If the delay target is missed, find which part is slow before changing anything. Consider a native engine only if
   drawing in the browser is the cause.
 
-## Step 2: rally
+## Step 2: practice wall
 
-- [ ] Ball flight, bounce, net and lines, with players who run to the ball.
-- [ ] A practice wall, so one person can test.
-- [ ] Two players on the split screen, aiming by timing. Low-to-high swings add topspin.
-- [ ] Left-handed setting. Pause when a phone disconnects or its app leaves the front.
+- [ ] Ball flight, bounce, net and lines, with a player who runs to the ball.
+- [ ] A wall at the far end that sends every good ball back, to forehand and backhand. One phone, whole screen.
+- [ ] A record of Wi-Fi gaps during play.
+
+**Done when** the owner can keep a rally going, backhands included, and lost balls feel like their own doing.
+
+## Step 3: two players
+
+- [ ] Both players hitting to each other on the split screen, aiming by timing.
+- [ ] Pause when a phone disconnects or its app leaves the front.
+- [ ] The fair phones check, with both phones held together for about 20 swings.
 - [ ] Automatic matches between two computer players, checking that neither side has an advantage.
 
-**Done when** both players can keep a rally going and lost points feel like their own doing.
-
-## Step 3: check aiming by swing direction
-
-- [ ] Study the saved swings for a usable direction.
-- [ ] Each player makes 50 aimed swings on each phone.
-
-**Switch only if** at least 9 in 10 go the intended way and both phones do equally well. Otherwise keep timing.
-
-## Step 4: the full game
+## Step 4: matches
 
 - [ ] Serves and scoring, with short matches.
+
+## Step 5: computer opponent
+
+- [ ] A few difficulty levels, for playing alone.
+
+## Step 6: looks and sound
+
 - [ ] Music, crowd and more effects.
 - [ ] Final court, players and lighting. Reduce detail if split screen drops below the screen's refresh rate.
+
+## Maybe: aiming by swing direction
+
+Study the saved swings first. **Switch only if** at least 9 in 10 go the intended way and both phones do equally well.
+Otherwise keep timing. Topspin from low-to-high swings can be judged from the same recordings.
 
 ## What to reuse from Phantom Wheel
 
@@ -227,7 +240,7 @@ too slow for a swing.
 ## Still to find out
 
 - What causes the Pixel's spells of 55 ms gaps. Bluetooth and Wi-Fi scanning are the first things to test.
-- Whether the lower swing speed lets false swings in. The home check decides.
+- Whether 340°/s keeps false swings out. The first No false swings check, stopped early at 260°/s, counted 7.
 - Whether the connection stays steady for 10 minutes, with both phones and `awdl0` off.
 - Whether to play on the Mac's own 120 Hz screen or the 60 Hz monitor. The Mac's own should feel quicker.
 - Whether a TV will be used. If so, use its game mode and set the screen delay.

@@ -1,0 +1,66 @@
+{
+  "check": "No false swings",
+  "date": "2026-12-26T18:47:22.577Z",
+  "passed": false,
+  "counts": false,
+  "finished": false,
+  "quick": false,
+  "pretend": false,
+  "withinTarget": false,
+  "targets": {
+    "swings": {
+      "asked": 100,
+      "detected": 98,
+      "every": 2500
+    },
+    "falseSwings": {
+      "minutes": 5,
+      "most": 1
+    },
+    "delay": {
+      "usual": 70,
+      "most": 100,
+      "films": 20
+    },
+    "fair": {
+      "swings": 100,
+      "milliseconds": 10,
+      "power": 0.05,
+      "share": 0.95
+    },
+    "steady": {
+      "minutes": 10,
+      "gap": 100
+    }
+  },
+  "phones": [
+    {
+      "player": 2,
+      "device": 1619534129,
+      "model": "Google Pixel 2 XL",
+      "android": "11",
+      "gyroscopeRange": 17.45330810546875,
+      "pretend": false,
+      "correction": {
+        "milliseconds": 0,
+        "speed": 1
+      }
+    },
+    {
+      "player": 1,
+      "device": 1501059642,
+      "model": "samsung SM-M215F",
+      "android": "12",
+      "gyroscopeRange": 17.453292846679688,
+      "pretend": false,
+      "correction": {
+        "milliseconds": 0,
+        "speed": 1
+      }
+    }
+  ],
+  "falseSwings": {
+    "1": 1,
+    "2": 6
+  }
+}

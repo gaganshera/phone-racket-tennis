@@ -91,8 +91,8 @@ describe('swing detector', () => {
     expect(Math.abs(found[0].t - HIT_AT)).toBeLessThan(25);
   });
 
-  // Real gentle swings are slow and long: at 276 degrees a second, one turned 35 degrees before its hit.
-  it('finds a gentle swing', () => { for (let seed = 1; seed <= 20; seed++) expect(hits(swinging({ speed: 300, width: 300 }, seed))).toHaveLength(1); });
+  // Real gentle swings are slow and long: at 352 degrees a second, one turned 33 degrees before its hit.
+  it('finds a gentle swing', () => { for (let seed = 1; seed <= 20; seed++) expect(hits(swinging({ speed: 370, width: 250 }, seed))).toHaveLength(1); });
 
   it('drops a swing when the readings stop partway', () => {
     const swing = makeSwing({ speed: 900 });

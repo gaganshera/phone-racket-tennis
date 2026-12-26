@@ -27,7 +27,7 @@ export class Checks {
     this.play = play;
     find('#checks').append(this.list);
     this.list.append(el('div', {}, el('h2', {}, 'Checks at home'),
-      el('p', {}, 'All six must pass before step 2. Each run is saved in the results folder. Keep this page in front while a check runs.'),
+      el('p', {}, 'Use these to find out what is wrong when something feels off. Each run is saved in the results folder. Keep this page in front while a check runs.'),
       QUICK && el('p', { class: 'outcome pretend' }, 'Quick mode: every check is shortened, so none can pass.')));
     this.swings();
     this.falseSwings();

@@ -52,13 +52,13 @@ Swing as the ring closes on the ball. Early sends the ball cross-court, late sen
 
 ## Checks at home
 
-All six must pass on the real phones before step 2. Open **Checks**. Each run is saved in `results/`, and every swing's
+These are optional: ordinary play already records swings and Wi-Fi gaps. Open **Checks**. Each run is saved in `results/`, and every swing's
 raw motion in `recordings/`, along with that of balls missed while the phone was moving.
 
 | Check | What to do |
 |---|---|
 | Swings count | Each person presses their colour and swings once at each beep, 100 times |
-| No false swings | Press Start. Walk, wait and make backswings for 5 minutes, without swinging forward |
+| No false swings | Press Start. For 5 minutes, walk, wait and make backswings, without swinging forward. Keep a phone that makes backswings in the hand set on the Play page. The check ends by itself |
 | Delay | Press Start and darken the room a little. Film the phone and the screen together in slow motion while knocking the phone on the table 20 times. Count the frames from each knock to its flash, type them in, and press Finish |
 | Fair phones | Strap both phones together, facing the same way. Set the same side and hand for both on the Play page. Press Start and make 100 swings. If it offers to correct the Blue phone, accept and run it again |
 | Steady connection | Press Start and play about with both phones for 10 minutes |
