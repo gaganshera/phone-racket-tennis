@@ -202,7 +202,7 @@ export class Checks {
       });
       if (!running) return;
       const [red, blue] = PLAYERS.map((p) => this.play.settingsOf(p));
-      if (red.side !== blue.side || red.leftHanded !== blue.leftHanded) card.panel.append(el('p', { class: 'outcome fail' }, 'Red and Blue have different sides or hands on the Play page. Make them the same first.'));
+      if (red.side !== blue.side || red.leftHanded !== blue.leftHanded) card.panel.append(el('p', { class: 'outcome fail' }, 'Red and Blue have different sides or hands on the Warm-up page. Make them the same first.'));
       let ending = false;
       running.onStop(this.link.on('hit', (hit) => {
         hits.push(hit);

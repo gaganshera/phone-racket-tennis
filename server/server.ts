@@ -21,6 +21,8 @@ const PORTS_TO_TRY = 20;
 const LEAST_MOVEMENT = 2;
 /** Wait this long before recording, in milliseconds, so the follow-through is in it. */
 const FOLLOW_THROUGH = 600;
+/** Play shorter than this, in seconds, says too little about the connection to log. */
+const SHORTEST_SESSION = 10;
 
 export interface Options { root: string; data?: string; webPort?: number; udpPort?: number; address?: string }
 export interface Running { hub: PhoneHub; info: Info; key: string; url: string; close(): Promise<void> }
@@ -132,9 +134,9 @@ export async function startServer({ root, data = root, webPort = 8000, udpPort =
     tell({ type: 'hit', ...event, power });
     // Saved here, on this program's own clock, whatever the page does. The page only adds its verdict.
     setTimeout(() => {
-      const { player, swing, at, speed } = event, judged = results.get(swing);
+      const { player, swing, at, speed, heardAt } = event, judged = results.get(swing);
       results.delete(swing);
-      record({ verdict: 'no page', error: null, during: 'no page', ...hub.settingsOf(player), ...judged, player, swing, at, speed, power });
+      record({ verdict: 'no page', error: null, during: 'no page', ...hub.settingsOf(player), ...judged, player, swing, at, speed, power, heardAfter: Math.round(heardAt - at) });
     }, FOLLOW_THROUGH);
   });
   const results = new Map<number, SwingResult>();
@@ -157,6 +159,26 @@ export async function startServer({ root, data = root, webPort = 8000, udpPort =
     appendFile(recording, JSON.stringify(line) + '\n').catch((error: Error) => console.error('Could not save the recording:', error.message));
   };
 
+  // How the connection did during ordinary play, so no separate test is needed.
+  const playing = new Map<Player, { since: number; where: string; missing: number }>();
+  const startPlaying = (player: Player, where: string) => {
+    hub.resetGaps();
+    playing.set(player, { since: performance.now(), where, missing: hub.status().find((p) => p.player === player)?.missing ?? 0 });
+  };
+  const stopPlaying = (player: Player) => {
+    const session = playing.get(player), phone = hub.status().find((p) => p.player === player);
+    playing.delete(player);
+    if (!session || !phone) return;
+    const seconds = Math.round((performance.now() - session.since) / 1000);
+    if (seconds < SHORTEST_SESSION) return;
+    const line = {
+      date: new Date().toISOString(), where: session.where, model: phone.info.model, pretend: phone.info.pretend === true, seconds,
+      longestGap: Math.round(phone.longestGap), gapsOver100: phone.longGaps,
+      gaps: hub.gaps(player).map(({ at, length }) => `${Math.round(length)} ms at ${((at - session.since) / 1000).toFixed(1)} s`), lostReadings: phone.missing - session.missing, roundTrip: phone.roundTrip && Math.round(phone.roundTrip * 10) / 10,
+    };
+    appendFile(join(data, 'results', 'connection.jsonl'), JSON.stringify(line) + '\n').catch((error: Error) => console.error('Could not save the connection log:', error.message));
+  };
+
   sockets.on('connection', (page, request) => {
     page.on('error', () => {});
     // A page left open while the game was updated would misbehave quietly. Newer ones refresh themselves when told.
@@ -167,6 +189,7 @@ export async function startServer({ root, data = root, webPort = 8000, udpPort =
       page.close();
       return;
     }
+    page.on('close', () => { for (const player of PLAYERS) stopPlaying(player); });
     page.on('message', (bytes) => {
       const arrived = performance.now();
       const message = JSON.parse(String(bytes)) as ToServer;
@@ -180,6 +203,7 @@ export async function startServer({ root, data = root, webPort = 8000, udpPort =
           else setTimeout(() => record(result), FOLLOW_THROUGH);
           return;
         }
+        case 'playing': return message.on ? startPlaying(message.player, message.where) : stopPlaying(message.player);
         case 'reset gaps': return hub.resetGaps();
         case 'correct': {
           const correction = { milliseconds: message.milliseconds, speed: message.speed };

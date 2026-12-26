@@ -51,10 +51,22 @@ canvas.live { width: 100%; height: 70px; display: block; margin-top: 12px; backg
 .half .verdict { font-size: 52px; font-weight: 800; line-height: 1.1; min-height: 58px; }
 .half .detail { font-size: 18px; font-variant-numeric: tabular-nums; min-height: 27px; }
 .half .score { position: absolute; bottom: 84px; left: 0; right: 0; font-size: 16px; font-variant-numeric: tabular-nums; }
-#controls { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: center; padding: 10px 16px; background: #fff; }
-#controls label { font-size: 14px; display: flex; align-items: center; gap: 6px; }
+#controls, .controls { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; justify-content: center; padding: 10px 16px; background: #fff; }
+#controls label, .controls label { font-size: 14px; display: flex; align-items: center; gap: 6px; }
 input[type="number"] { width: 74px; }
 input, select { font: inherit; padding: 4px 6px; border: 1px solid #aab7c2; border-radius: 6px; }
+
+#wall { overflow: hidden; background: #9fc4e0; position: relative; }
+/* Ends above the controls, so they don't hide the player's feet. */
+#wall-court { position: absolute; inset: 0; width: 100%; height: calc(100% - 58px); }
+.hud { position: absolute; top: 0; left: 0; right: 0; padding-top: 14px; text-align: center; color: #fff; text-shadow: 0 2px 8px #000a; pointer-events: none; }
+.hud .count { font-size: 84px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.hud .best { font-size: 17px; }
+.hud .verdict { font-size: 48px; font-weight: 800; line-height: 1.2; min-height: 58px; }
+.hud .detail { font-size: 20px; min-height: 30px; font-variant-numeric: tabular-nums; }
+.cue { position: absolute; bottom: 90px; padding: 6px 22px; border-radius: 999px; background: #12202dd9; color: #fff; font-size: 34px; font-weight: 800; pointer-events: none; }
+.cue.right { right: 12%; }
+.cue.left { left: 12%; background: #7a2fb8e6; }
 
 #checks { padding: 24px; }
 .checks { max-width: 960px; margin: 0 auto; display: grid; gap: 14px; }

@@ -2,7 +2,7 @@ import type { Reading } from './messages.ts';
 
 const DEGREES = 180 / Math.PI;
 
-/** Tuned on 48 real swings and 7 false ones from 26 December 2026; keep testing changes on recordings. Speeds are in degrees per second, times in milliseconds. */
+/** Tuned on 125 real swings and 7 false ones; keep testing changes on recordings. Speeds are in degrees per second, times in milliseconds. */
 export const SWING = {
   startSpeed: 220, startReadings: 2,
   /** Bringing the racket back from a backswing reached 325; the next real swing above that was 352. */
@@ -11,8 +11,11 @@ export const SWING = {
   fallingReadings: 3,
   /** Or once it is below this share of the fastest, for a phone that sometimes repeats a value. */
   clearDrop: 0.85,
-  /** A gentle swing can waver on its way up, so below `gentle` the speed must also fall by this share. Costs about 10 ms. */
-  gentle: 400, gentleDrop: 0.06,
+  /**
+   * A swing can waver on its way up, so below `gentle` the speed must also fall by this share. Higher would catch the last
+   * few wavering swings, but make every hit later: at 800, one in ten took 50 ms.
+   */
+  gentle: 600, gentleDrop: 0.06,
   /** Degrees turned before the hit. A knock is as fast as a swing, but hardly turns the phone. */
   leastTurn: 20,
   rearmAfter: 250, rearmSpeed: 150,

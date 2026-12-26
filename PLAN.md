@@ -4,7 +4,7 @@ Two people play tennis on one Mac, each swinging an Android phone as the racket.
 only swing. Swings must feel immediate and be fair to both players.
 
 **Status, 27 December 2026:** step 1 is done. The owner played 42 balls, hit 34, and says hits land when the swing does.
-Step 2 is under way. This plan is a loose direction, not a strict spec: decide what is really needed.
+Step 2, the practice wall, is done too. This plan is a loose direction, not a strict spec: decide what is really needed.
 
 ## Rules for whoever builds this
 
@@ -134,7 +134,7 @@ Use TypeScript, Vite, Vitest and three.js, as Phantom Wheel does. One command, `
 4. **Start:** forward rotation above 220°/s for 2 readings. The player on screen starts swinging now.
 5. **Hit:** the moment of fastest rotation, which must pass 340°/s. Confirm it once the speed has fallen for
    3 readings or below 85% of the peak *(start)*, and estimate the peak between readings. The phone must have turned at
-   least 20° *(start)*, so a knock doesn't count. Below 400°/s the speed must also fall by 6%, because gentle swings waver.
+   least 20° *(start)*, so a knock doesn't count. Below 600°/s the speed must also fall by 6%, because swings can waver.
    Tuned on 48 real swings on 26 December, kept in `recordings/` and replayed by `tests/recorded.test.ts`: the first
    guess of 400 missed six gentle ones. At 260, the racket coming back to the front after a backswing counted as a swing
    (up to 325°/s), so 340 is the balance: it misses the three gentlest.
@@ -182,9 +182,10 @@ counted as 19 swings in 20; the largest differences are shown too.
 
 ## Step 2: practice wall
 
-- [ ] Ball flight, bounce, net and lines, with a player who runs to the ball.
-- [ ] A wall at the far end that sends every good ball back, to forehand and backhand. One phone, whole screen.
-- [ ] A record of Wi-Fi gaps during play.
+- [x] Ball flight, bounce, net and lines, with a player who runs to the ball (`shared/flight.ts`, `shared/wall.ts`).
+- [x] A wall at the far end that sends every good ball back, to forehand and backhand. One phone, whole screen.
+- [x] A record of Wi-Fi gaps during play (`results/connection.jsonl`).
+- [x] The owner has played it, backhands included: 77 of 83 balls hit, 24 of 25 backhands, and "it felt good".
 
 **Done when** the owner can keep a rally going, backhands included, and lost balls feel like their own doing.
 
@@ -241,6 +242,8 @@ too slow for a swing.
 
 - What causes the Pixel's spells of 55 ms gaps. Bluetooth and Wi-Fi scanning are the first things to test.
 - Whether 340°/s keeps false swings out. The first No false swings check, stopped early at 260°/s, counted 7.
+- Why the Pixel had 6 gaps over 100 ms (longest 188) in 4 minutes at the wall, but none lying still. The log now gives each
+  gap's time.
 - Whether the connection stays steady for 10 minutes, with both phones and `awdl0` off.
 - Whether to play on the Mac's own 120 Hz screen or the 60 Hz monitor. The Mac's own should feel quicker.
 - Whether a TV will be used. If so, use its game mode and set the screen delay.

@@ -27,12 +27,13 @@ export type ToPage =
   | ({ type: 'hit' } & Hit)
   | { type: 'knock'; player: Player; at: number; heardAt: number };
 /** A swing, or a ball nobody hit: then `at` is when the ball arrived, and `swing` is 0. `at` is Node's time. */
-export interface SwingResult { player: Player; swing: number; at: number; verdict: Verdict | 'no ball' | 'miss' | 'no page'; error: number | null; power: number; speed: number; side: Side; leftHanded: boolean; during: string }
+export interface SwingResult { player: Player; swing: number; at: number; verdict: Verdict | 'no ball' | 'miss' | 'no page'; error: number | null; power: number; speed: number; side: Side; leftHanded: boolean; during: string; /** Milliseconds from the hit to the Mac knowing of it. */ heardAfter?: number }
 export type ToServer =
   | { type: 'clock'; id: number }
   | { type: 'settings'; player: Player; side: Side; leftHanded: boolean }
   | { type: 'buzz'; player: Player; milliseconds: number; strength: number }
   | { type: 'result'; result: SwingResult }
+  | { type: 'playing'; player: Player; on: boolean; where: string }
   | { type: 'reset gaps' }
   | { type: 'correct'; device: number; milliseconds: number; speed: number };
 export interface Info { address: string; udpPort: number; webPort: number; hasApp: boolean; appLink: string; appCode: string; players: Record<Player, { link: string; typed: string; code: string }> }

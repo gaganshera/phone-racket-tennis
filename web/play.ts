@@ -5,6 +5,7 @@ import type { Side } from '../shared/swing.ts';
 import { BOUNCE_AT, SplitScreen } from './court.ts';
 import { el, find, NAMES } from './dom.ts';
 import type { Link } from './link.ts';
+import { settings } from './settings.ts';
 import type { Sound } from './sound.ts';
 
 /** Milliseconds between balls, and how long each takes to arrive. Both first guesses. */
@@ -21,6 +22,8 @@ interface Court {
 /** The one-ball test: a ball to each player on a steady beat. */
 export class Play {
   running = false;
+  /** False while the practice wall has the phones. */
+  active = true;
   /** What recordings of these swings are labelled with, such as a check's name. */
   during = 'play';
   private readonly screen: SplitScreen;
@@ -40,7 +43,7 @@ export class Play {
       const verdict = el('div', { class: 'verdict' }), detail = el('div', { class: 'detail' }), score = el('div', { class: 'score' });
       find(`.half[data-player="${player}"]`).append(el('div', { class: 'who' }, NAMES[player]), verdict, detail, score);
       return {
-        judge: new BallJudge(), ball: null, bounced: false, side: 'forehand', leftHanded: localStorage.getItem(`left-handed-${player}`) === 'yes',
+        judge: new BallJudge(), ball: null, bounced: false, side: 'forehand', leftHanded: settings.leftHanded(player),
         balls: 0, hits: 0, perfect: 0, verdict, detail, score,
       };
     };
@@ -50,7 +53,7 @@ export class Play {
     for (const player of PLAYERS) this.apply(player);
     link.on('start', ({ player }) => this.screen.views[player].startSwing(performance.now()));
     link.on('cancel', ({ player }) => this.screen.views[player].cancelSwing());
-    link.on('hit', (hit) => this.swing(hit));
+    link.on('hit', (hit) => { if (this.active) this.swing(hit); });
     link.on('phones', () => this.showScores());
     addEventListener('keydown', (event) => {
       if (!this.visible || event.repeat || event.metaKey || event.ctrlKey || (event.target instanceof HTMLInputElement && event.target.type === 'number')) return;
@@ -58,6 +61,16 @@ export class Play {
       else if (event.key === 'p') this.switchSide(2);
       else if (event.key === ' ' && !(event.target instanceof HTMLButtonElement)) { event.preventDefault(); this.toggle(); }
     });
+  }
+
+  /** Gives this page the phones back after the wall, which sets the side ball by ball. */
+  activate(active: boolean): void {
+    if (active && !this.active) for (const player of PLAYERS) {
+      this.courts[player].leftHanded = settings.leftHanded(player);
+      find<HTMLInputElement>(`#left-${player}`).checked = settings.leftHanded(player);
+      this.apply(player);
+    }
+    this.active = active;
   }
 
   show(visible: boolean): void {
@@ -76,6 +89,7 @@ export class Play {
     this.running = !this.running;
     this.startButton.textContent = this.running ? 'Stop' : 'Start';
     this.nextArrival = performance.now() + FLIGHT + 600;
+    for (const player of PLAYERS) if (this.link.phone(player)?.connected) this.link.send({ type: 'playing', player, on: this.running, where: 'warm-up' });
     for (const player of PLAYERS) {
       const court = this.courts[player];
       court.judge.clear();
@@ -86,17 +100,17 @@ export class Play {
   }
 
   private buildControls(): void {
-    const delay = el('input', { type: 'number', min: '0', max: '300', step: '5', value: localStorage.getItem('screen-delay') ?? '0' });
+    const delay = el('input', { type: 'number', min: '0', max: '300', step: '5', value: String(settings.screenDelay()) });
     const setDelay = () => {
       const value = Math.max(0, Math.min(300, Number(delay.value) || 0));
-      localStorage.setItem('screen-delay', String(value));
+      settings.setScreenDelay(value);
       for (const player of PLAYERS) this.courts[player].judge.screenDelay = value;
     };
     delay.onchange = setDelay;
     setDelay();
     const forPlayer = (player: Player) => {
-      const left = el('input', { type: 'checkbox', checked: this.courts[player].leftHanded });
-      left.onchange = () => { this.courts[player].leftHanded = left.checked; localStorage.setItem(`left-handed-${player}`, left.checked ? 'yes' : 'no'); this.apply(player); };
+      const left = el('input', { type: 'checkbox', id: `left-${player}`, checked: this.courts[player].leftHanded });
+      left.onchange = () => { this.courts[player].leftHanded = left.checked; settings.setLeftHanded(player, left.checked); this.apply(player); };
       return [
         el('button', { type: 'button', id: `side-${player}`, title: `Key ${player === 1 ? 'Q' : 'P'}`, onclick: () => this.switchSide(player) }),
         el('label', {}, left, `${NAMES[player]} is left-handed`),

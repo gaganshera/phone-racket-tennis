@@ -23,6 +23,8 @@ interface Phone {
   readings: Reading[]; count: number; lastArrival: number;
   swing: number;
   longestGap: number; longGaps: number;
+  /** When each long gap ended, and how long it was. */
+  gaps: { at: number; length: number }[];
 }
 
 export interface PhoneStatus {
@@ -105,7 +107,8 @@ export class PhoneHub extends EventEmitter<PhoneEvents> {
     return phone.readings.filter((r) => { const at = phone.clock.toOurs(r.t); return at >= from && at <= to; });
   }
 
-  resetGaps(): void { for (const phone of this.phones.values()) { phone.longestGap = 0; phone.longGaps = 0; } }
+  resetGaps(): void { for (const phone of this.phones.values()) { phone.longestGap = 0; phone.longGaps = 0; phone.gaps = []; } }
+  gaps(player: Player): readonly { at: number; length: number }[] { return this.phones.get(player)?.gaps ?? []; }
 
   /** Both phones' largest rotation in degrees per second; power uses the smaller. */
   get ranges(): number[] { return [...this.phones.values()].map((p) => p.info.gyroscopeRange * DEGREES * this.correctionOf(p).speed); }
@@ -176,7 +179,7 @@ export class PhoneHub extends EventEmitter<PhoneEvents> {
       phone = {
         player, device, run, address: from.address, port: from.port, info, heard: now,
         order: new ReadingOrder(), clock: new ClockMatcher(), swings: new SwingDetector(), knocks: new KnockDetector(),
-        readings: [], count: 0, lastArrival: 0, swing: 0, longestGap: 0, longGaps: 0,
+        readings: [], count: 0, lastArrival: 0, swing: 0, longestGap: 0, longGaps: 0, gaps: [],
       };
       phone.swings.range = info.gyroscopeRange * DEGREES;
       Object.assign(phone.swings, this.settings[player]);
@@ -192,7 +195,7 @@ export class PhoneHub extends EventEmitter<PhoneEvents> {
     if (phone.lastArrival) {
       const gap = now - phone.lastArrival;
       phone.longestGap = Math.max(phone.longestGap, gap);
-      if (gap > LONG_GAP) phone.longGaps++;
+      if (gap > LONG_GAP) { phone.longGaps++; phone.gaps.push({ at: now, length: gap }); }
     }
     phone.lastArrival = now;
     phone.count += fresh.length;

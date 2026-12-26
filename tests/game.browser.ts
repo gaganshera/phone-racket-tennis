@@ -5,9 +5,10 @@ import { expect, test as base, type Page } from '@playwright/test';
 import { startServer, type Running } from '../server/server.ts';
 import type { Link } from '../web/link.ts';
 import type { Play } from '../web/play.ts';
+import type { Wall } from '../web/wall.ts';
 import { PretendPhone } from '../tools/pretend-phone.ts';
 
-declare global { interface Window { tennis: { link: Link; play: Play } } }
+declare global { interface Window { tennis: { link: Link; play: Play; wall: Wall } } }
 type Game = Running & { folder: string; phone(player: 1 | 2, more?: object): PretendPhone };
 
 const test = base.extend<{ game: Game }>({
@@ -45,7 +46,7 @@ test('pair, hit, miss, disconnect and reconnect', async ({ page, game }) => {
   await expect(page.locator('#connection')).toHaveText('Red connected · Blue connected');
   await expect(page.locator('#pair .card[data-player="2"]')).toContainText('2000°/s');
 
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Warm-up' }).click();
   await page.waitForTimeout(1500);
   await page.getByRole('button', { name: 'Start' }).click();
   let ball = await nextBall(page, 1, 0);
@@ -83,6 +84,44 @@ test('pair, hit, miss, disconnect and reconnect', async ({ page, game }) => {
     expect(Math.abs(fastest[0] - motion[0][0] - 1200)).toBeLessThan(20);
   }
   expect(lines.map((l) => `${l.player} ${l.verdict}`).sort()).toEqual(['1 miss', '1 perfect', '2 early', '2 late', '2 perfect']);
+  expect(problems).toEqual([]);
+});
+
+test('practice wall: a rally on both sides, then a miss', async ({ page, game }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  const blue = game.phone(2, { delay: 5, jitter: 10, loss: 0.05 });
+  await page.goto(`${game.url}#wall`);
+  await expect(page.locator('#wall select')).toContainText('Pretend phone 2');
+  await page.waitForTimeout(1500);
+  await page.locator('#wall').getByRole('button', { name: 'Start' }).click();
+  const sides: string[] = [];
+  let after = 0;
+  for (let n = 1; n <= 6; n++) {
+    const ball = await page.waitForFunction((from) => {
+      const { coming } = window.tennis.wall;
+      return coming && coming.arrival + performance.timeOrigin > from ? { side: coming.side, at: coming.arrival + performance.timeOrigin } : null;
+    }, after, { polling: 5 });
+    const { side, at } = (await ball.jsonValue())!;
+    after = at + 300;
+    sides.push(side);
+    // Aims across the court, so the wall sends the next one to the other side. No backswing: there is little time.
+    blue.swingAt(at - performance.timeOrigin - 70, { side, speed: 650, backswing: 0 });
+    await expect(page.locator('#wall .count')).toHaveText(String(n));
+  }
+  expect(new Set(sides).size).toBe(2);
+  await expect(page.locator('#wall .verdict')).toHaveText('Missed');
+  await expect(page.locator('#wall .detail')).toHaveText('No swing seen');
+  await expect(page.locator('#wall .best')).toHaveText('Best 6');
+  await page.locator('#wall').getByRole('button', { name: 'Stop' }).click();
+  await page.waitForTimeout(300);
+  const log = JSON.parse(await readFile(join(game.folder, 'results', 'connection.jsonl'), 'utf8'));
+  expect(log).toMatchObject({ where: 'wall', pretend: true });
+  expect(log.seconds).toBeGreaterThan(10);
+  // The warm-up page gets its own side back.
+  await page.getByRole('button', { name: 'Warm-up' }).click();
+  await page.waitForTimeout(200);
+  expect(game.hub.settingsOf(2)).toEqual({ side: 'forehand', leftHanded: false });
   expect(problems).toEqual([]);
 });
 

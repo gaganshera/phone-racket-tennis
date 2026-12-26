@@ -26,6 +26,8 @@ export class Sound {
     if (perfect) this.note(1280, 1180, 0.22, 0.1, pan);
   }
   bounce(pan: number): void { this.note(190, 90, 0.07, 0.25, pan); }
+  /** The ball against the practice wall: duller than a racket. */
+  wall(): void { this.burst(420, 0.07, 0.35, 0); this.note(150, 70, 0.1, 0.35, 0); }
   /** A swing through empty air. */
   whoosh(pan: number): void { this.burst(700, 0.16, 0.16, pan); }
   beep(high = false): void { this.note(high ? 1320 : 880, high ? 1320 : 880, 0.09, 0.4, 0); }

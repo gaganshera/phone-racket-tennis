@@ -1,7 +1,7 @@
 # phone-racket-tennis
 
 Two people play tennis on one Mac, each swinging an Android phone as the racket. See [PLAN.md](PLAN.md) for the whole
-plan. This is step 1: a swing test with one ball for each player.
+plan. So far there is a practice wall for one player and a warm-up for two.
 
 ## Start the game
 
@@ -40,9 +40,19 @@ the game says so at startup if it is on. A network cable to the router should av
 
 Turn on Do Not Disturb on both phones, put on a wrist loop, and leave space between you.
 
-## Play
+## Practice wall
 
-Hold the phone like a racket handle, with its long side pointing along the racket. Open **Play** and press **Start**.
+Open **Wall**, choose your phone and press **Start**. The wall sends every good ball back and your player runs to it, so
+you only swing. A label says whether to hit a **Forehand** or a **Backhand**; swing as the ring closes on the ball.
+
+- Early goes across the court, late goes down the line. More than about 107 ms off goes wide.
+- A harder swing goes deeper and comes back quicker, but a full swing needs good timing or it flies long.
+- A soft swing that is badly timed goes into the net.
+- The big number counts the balls you hit in a row. **Full screen** makes everything bigger; press Esc to leave it.
+
+## Warm-up
+
+Hold the phone like a racket handle, with its long side pointing along the racket. Open **Warm-up** and press **Start**. One ball for each phone arrives on a steady beat.
 Swing as the ring closes on the ball. Early sends the ball cross-court, late sends it down the line.
 
 - `Q` and `P` switch Red and Blue between forehand and backhand. The game must know which, because a forehand backswing
@@ -52,15 +62,15 @@ Swing as the ring closes on the ball. Early sends the ball cross-court, late sen
 
 ## Checks at home
 
-These are optional: ordinary play already records swings and Wi-Fi gaps. Open **Checks**. Each run is saved in `results/`, and every swing's
-raw motion in `recordings/`, along with that of balls missed while the phone was moving.
+These are optional: ordinary play already records every swing in `recordings/`, balls missed while the phone was moving, and
+how the Wi-Fi did in `results/connection.jsonl`. Open **Checks** when something feels off. Each run is saved in `results/`.
 
 | Check | What to do |
 |---|---|
 | Swings count | Each person presses their colour and swings once at each beep, 100 times |
-| No false swings | Press Start. For 5 minutes, walk, wait and make backswings, without swinging forward. Keep a phone that makes backswings in the hand set on the Play page. The check ends by itself |
+| No false swings | Press Start. For 5 minutes, walk, wait and make backswings, without swinging forward. Keep a phone that makes backswings in the hand set on the Warm-up page. The check ends by itself |
 | Delay | Press Start and darken the room a little. Film the phone and the screen together in slow motion while knocking the phone on the table 20 times. Count the frames from each knock to its flash, type them in, and press Finish |
-| Fair phones | Strap both phones together, facing the same way. Set the same side and hand for both on the Play page. Press Start and make 100 swings. If it offers to correct the Blue phone, accept and run it again |
+| Fair phones | Strap both phones together, facing the same way. Set the same side and hand for both on the Warm-up page. Press Start and make 100 swings. If it offers to correct the Blue phone, accept and run it again |
 | Steady connection | Press Start and play about with both phones for 10 minutes |
 | Feel | Play, swap phones, play again. Then both answer |
 
