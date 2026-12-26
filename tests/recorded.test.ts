@@ -40,6 +40,14 @@ describe('recorded rallies', () => {
   it('times at least 9 in 10 at their fastest moment', () => { expect(offs.filter((o) => o < 20).length / offs.length).toBeGreaterThan(0.9); });
 });
 
+/** Matches against the computer on 27 December, on the Samsung. Swings here are harder, many past the phone's limit. */
+describe('recorded matches', () => {
+  const all = load('2026-12-26T19-43-47-512Z.jsonl');
+  it('finds every swing that hit a ball, once', () => {
+    for (const [, r] of all) if (r.error !== null) expect(hitsIn(r).filter((h) => Math.abs(h!.t - r.motion[0][0] - 1200) < 60)).toHaveLength(1);
+  });
+});
+
 /** From the home check on 26 December: the racket coming back to the front after a backswing. */
 describe('recorded false swings', () => {
   it.each(load('2026-12-26T18-34-44-183Z.jsonl'))('ignores false swing %i', (_, r) => { expect(hitsIn(r)).toEqual([]); });

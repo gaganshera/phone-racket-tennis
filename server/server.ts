@@ -128,6 +128,7 @@ export async function startServer({ root, data = root, webPort = 8000, udpPort =
   };
   hub.on('start', (event) => tell({ type: 'start', ...event }));
   hub.on('cancel', (event) => tell({ type: 'cancel', ...event }));
+  hub.on('other way', (event) => tell({ type: 'other way', ...event }));
   hub.on('knock', (event) => tell({ type: 'knock', ...event }));
   hub.on('hit', (event) => {
     const power = powerOf(event.speed, hub.ranges);
@@ -204,6 +205,10 @@ export async function startServer({ root, data = root, webPort = 8000, udpPort =
           return;
         }
         case 'playing': return message.on ? startPlaying(message.player, message.where) : stopPlaying(message.player);
+        case 'point':
+          appendFile(join(data, 'results', 'points.jsonl'), JSON.stringify({ date: new Date().toISOString(), pretend: hub.status().some((p) => p.info.pretend), ...message.point }) + '\n')
+            .catch((error: Error) => console.error('Could not save the point:', error.message));
+          return;
         case 'reset gaps': return hub.resetGaps();
         case 'correct': {
           const correction = { milliseconds: message.milliseconds, speed: message.speed };

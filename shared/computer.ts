@@ -10,11 +10,11 @@ export interface Level {
   cunning: number;
 }
 
-/** Tuned on simulated matches against the owner's own timing from the practice wall. See `tests/match.test.ts`. */
+/** Tuned on simulated matches against the owner's own timing and power, from their first matches. See `tests/match.test.ts`. */
 export const LEVELS = {
-  easy: { name: 'Easy', spread: 58, running: 9, power: [0.45, 0.62], cunning: 0.1 },
-  medium: { name: 'Medium', spread: 49, running: 7, power: [0.52, 0.74], cunning: 0.4 },
-  hard: { name: 'Hard', spread: 40, running: 6, power: [0.6, 0.8], cunning: 0.7 },
+  easy: { name: 'Easy', spread: 70, running: 9, power: [0.45, 0.62], cunning: 0.1 },
+  medium: { name: 'Medium', spread: 60, running: 8, power: [0.48, 0.68], cunning: 0.25 },
+  hard: { name: 'Hard', spread: 54, running: 8, power: [0.5, 0.72], cunning: 0.4 },
 } as const satisfies Record<string, Level>;
 export type LevelName = keyof typeof LEVELS;
 

@@ -79,9 +79,14 @@ export function meet(after: Arc, me: Place, leftHanded: boolean, runFrom: number
 export function aimShot(out: number, error: number, power: number): { x: number; z: number; intoNet: boolean } {
   return { x: -out * aimOf(error) * WIDEST, z: -(5.5 + 5 * power + 2.5 * wildness(error, power)), intoNet: power < 0.5 && Math.abs(error) > 90 };
 }
-/** A full swing needs good timing, or it flies long. 0 to 1. */
-export const wildness = (error: number, power: number) =>
-  Math.max(0, power - 0.8) * 5 * (Math.max(0, Math.abs(error) - TIMING.perfect) / (TIMING.window - TIMING.perfect));
+/**
+ * A full swing that is badly timed flies long: at full power, from about 94 ms off. 0 to 1. People swing hard by nature,
+ * so this only touches the hardest swings.
+ */
+export const wildness = (error: number, power: number) => {
+  const { perfect, window } = TIMING, fine = perfect * 1.5;
+  return Math.max(0, power - 0.9) * 10 * (Math.max(0, Math.abs(error) - fine) / (window - fine));
+};
 
 /** A shot to this place, and what the ball does after landing. */
 export function strike(at: number, from: Spot, land: Place, seconds: number, spin: number): { arc: Arc; lands: number; after: Arc } {

@@ -92,7 +92,7 @@ describe('practice wall', () => {
 
   it('calls wide, long and net balls', () => {
     expect(landing(115, 0.7)).toMatchObject({ fault: 'out', hits: 0 });
-    const long = landing(90, 1);
+    const long = landing(102, 1);
     expect(long).toMatchObject({ fault: 'out', hits: 0 });
     expect(-long.spot!.z).toBeGreaterThan(COURT.halfLength);
     expect(landing(100, 0.4)).toMatchObject({ fault: 'net', hits: 0 });

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { LEVELS, type Level } from '../shared/computer.ts';
 import { BALL, COURT, type Spot } from '../shared/flight.ts';
@@ -31,9 +32,9 @@ function play(match: Match, choose: (coming: Coming, n: number) => Swing, { unti
 type Of<T extends MatchEvent['type']> = Extract<MatchEvent, { type: T }>;
 const only = <T extends MatchEvent['type']>(events: MatchEvent[], type: T) => events.filter((e): e is Of<T> => e.type === type);
 const good = { error: 0, power: 0.6 };
-/** Bell-curve timing that misses 1 ball in 14, as the owner did at the practice wall. */
+/** Bell-curve timing, a little early, that misses about 1 ball in 12. */
 const person = (random: () => number, spread = 66) => (): Swing =>
-  ({ error: Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()) * spread, power: 0.5 + random() * 0.5 });
+  ({ error: Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()) * spread - 20, power: 0.65 + random() * 0.35 });
 
 describe('serving', () => {
   const cases = ([1, 2] as const).flatMap((server) => [false, true].flatMap((leftHanded) => [0.4, 0.7, 1].map((power) => ({ server, leftHanded, power }))));
@@ -56,7 +57,7 @@ describe('serving', () => {
   });
 
   it('gives a second serve after a fault, and the point away after two', () => {
-    const events = play(new Match(), (c) => (c.serving ? { error: 115, power: 0.7 } : null), { stop: (e) => only(e, 'point').length === 1 });
+    const events = play(new Match(), (c) => (c.serving ? { error: 118, power: 0.7 } : null), { stop: (e) => only(e, 'point').length === 1 });
     expect(only(events, 'fault')).toHaveLength(1);
     expect(only(events, 'ready').map((e) => e.second)).toEqual([false, true]);
     expect(only(events, 'point')[0]).toMatchObject({ winner: 2, reason: 'double fault' });
@@ -136,13 +137,21 @@ describe('fairness', () => {
   });
 });
 
+/** Swings as the owner did in their first matches: a random pick of their real swings, misses included. */
+const recorded = readFileSync('recordings/2026-12-26T19-43-47-512Z.jsonl', 'utf8').trim().split('\n')
+  .map((line) => JSON.parse(line) as { verdict: string; error: number | null; power: number }).filter((r) => r.verdict !== 'no ball');
+const owner = (random: () => number) => (): Swing => {
+  const { error, power } = recorded[Math.floor(random() * recorded.length)];
+  return error === null ? { error: 200, power: 0.6 } : { error, power };
+};
+
 describe('computer', () => {
   /** Share of points won by player 1. */
   const share = (one: Level | null, two: Level, matches: number, seed: number) => {
     const random = randomFrom(seed), won = { 1: 0, 2: 0 };
     for (let m = 0; m < matches; m++) {
       const match = new Match({ random, firstServer: m % 2 ? 2 : 1, computer: { ...(one ? { 1: one } : {}), 2: two } });
-      for (const { winner } of only(play(match, person(random), { step: 25 }), 'point')) won[winner]++;
+      for (const { winner } of only(play(match, owner(random), { step: 25 }), 'point')) won[winner]++;
       expect(match.score.winner).not.toBeNull();
     }
     return won[1] / (won[1] + won[2]);
@@ -152,13 +161,13 @@ describe('computer', () => {
     expect(share(LEVELS.medium, LEVELS.easy, 25, 2)).toBeGreaterThan(0.57);
     expect(share(LEVELS.hard, LEVELS.medium, 25, 3)).toBeGreaterThan(0.52);
   });
-  it('gives a person like the owner an easy, an even and a hard match', () => {
+  it('gives the owner an easy, an even and a hard match', () => {
     const [easy, medium, hard] = [LEVELS.easy, LEVELS.medium, LEVELS.hard].map((level, i) => share(null, level, 120, 20 + i));
-    expect(easy).toBeGreaterThan(0.56);
-    expect(medium).toBeGreaterThan(0.42);
+    expect(easy).toBeGreaterThan(0.55);
+    expect(medium).toBeGreaterThan(0.44);
     expect(medium).toBeLessThan(0.56);
-    expect(hard).toBeLessThan(medium - 0.02);
-    expect(hard).toBeGreaterThan(0.36);
+    expect(hard).toBeLessThan(medium - 0.015);
+    expect(hard).toBeGreaterThan(0.38);
   });
 });
 

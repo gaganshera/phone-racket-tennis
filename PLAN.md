@@ -5,7 +5,7 @@ only swing. Swings must feel immediate and be fair to both players.
 
 **Status, 27 December 2026:** step 1 is done. The owner played 42 balls, hit 34, and says hits land when the swing does.
 Step 2, the practice wall, is done too. Steps 3 to 5 are
-built and pass their tests, but nobody has played them yet. This plan is a loose direction, not a strict spec: decide what is really needed.
+built. The owner has played the computer, but not yet two phones at once. This plan is a loose direction, not a strict spec: decide what is really needed.
 
 ## Rules for whoever builds this
 
@@ -206,9 +206,10 @@ counted as 19 swings in 20; the largest differences are shown too.
 
 ## Step 5: computer opponent
 
-- [x] Easy, Medium and Hard, for playing alone (`shared/computer.ts`). Tuned so that a player with the owner's timing at
-  the wall wins about 96%, 44% and 22% of matches.
-- [ ] The owner has played each level.
+- [x] Easy, Medium and Hard, for playing alone (`shared/computer.ts`). Tuned so that the owner's swings
+  from their first matches win about 86%, 50% and 24% of matches.
+- [x] The owner has played the computer: 101 of 110 balls hit. The levels were too hard then, and hard swings flew long too
+  often; both are fixed. How each point ends is now saved in `results/points.jsonl`.
 
 ## Step 6: looks and sound
 
@@ -248,8 +249,8 @@ too slow for a swing.
 
 - What causes the Pixel's spells of 55 ms gaps. Bluetooth and Wi-Fi scanning are the first things to test.
 - Whether 340°/s keeps false swings out. The first No false swings check, stopped early at 260°/s, counted 7.
-- Why the Pixel had 6 gaps over 100 ms (longest 188) in 4 minutes at the wall, but none lying still. The log now gives each
-  gap's time.
+- What causes bursts of Wi-Fi gaps, up to 188 ms, on both phones. On 27 December they came for about a second every two
+  minutes and cost no balls. The Mac's and phones' own logs didn't show a cause.
 - Whether the connection stays steady for 10 minutes, with both phones and `awdl0` off.
 - Whether to play on the Mac's own 120 Hz screen or the 60 Hz monitor. The Mac's own should feel quicker.
 - Whether a TV will be used. If so, use its game mode and set the screen delay.

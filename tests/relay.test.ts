@@ -73,6 +73,18 @@ describe.concurrent('relay', () => {
     expect(pretend.buzzes).toMatchObject([{ milliseconds: 40, strength: 200 }]);
   });
 
+  it('notices a swing the wrong way', async (t) => {
+    const server = await start(t), pretend = phone(t, server, { player: 1 }), hits: number[] = [], others: number[] = [];
+    server.hub.on('hit', ({ at }) => hits.push(at));
+    server.hub.on('other way', ({ at }) => others.push(at));
+    await ready(server, 1);
+    const at = performance.now() + 1200;
+    pretend.swingAt(at, { side: 'backhand', backswing: 0 });
+    await until(() => others.length, 4000);
+    expect(hits).toEqual([]);
+    expect(Math.abs(others[0] - at)).toBeLessThan(15);
+  });
+
   it('ignores a wrong key', async (t) => {
     const server = await start(t), stranger = phone(t, server, { player: 1, key: '0000000000000000' });
     await wait(300);

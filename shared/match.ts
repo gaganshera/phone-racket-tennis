@@ -143,10 +143,11 @@ export class Match {
 
   private serve(player: Player, at: number, from: Spot, error: number, power: number): void {
     const half = this.score.fromRight ? 1 : -1, hand = this.sides[player].leftHanded ? -1 : 1;
-    // Into the box across the court. Perfect timing finds its middle; about 95 ms off misses it.
-    const x = -half * (COURT.halfWidth / 2) - hand * aimOf(error) * 2.6, z = -(4.5 + 1.3 * power + 2.5 * wildness(error, power));
+    // Into the box across the court. Perfect timing finds its middle; about 114 ms off misses it. Kinder than a rally
+    // shot, since people swing earlier at a tossed ball: the owner by about 43 ms.
+    const x = -half * (COURT.halfWidth / 2) - hand * aimOf(error) * 2.2, z = -(4.5 + 1.3 * power + 2.5 * wildness(error, power));
     const across = -x * half, good = across > -BALL && across < COURT.halfWidth + BALL && -z < SERVE.box + BALL;
-    if (power < 0.5 && Math.abs(error) > 90) this.hitNet(player, at, from, x, (hits) => this.fault(player, 'net', hits));
+    if (power < 0.5 && Math.abs(error) > 105) this.hitNet(player, at, from, x, (hits) => this.fault(player, 'net', hits));
     else this.send(player, at, from, { x, z }, 1.12 - 0.27 * power, 0, good, (lands) => this.fault(player, 'out', lands));
   }
 

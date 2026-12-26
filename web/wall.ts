@@ -3,14 +3,13 @@ import type { Player } from '../shared/messages.ts';
 import { WallRally, type Coming, type Fault } from '../shared/wall.ts';
 import { el, find, NAMES } from './dom.ts';
 import type { Link } from './link.ts';
+import { whyMissed } from './missed.ts';
 import { settings } from './settings.ts';
 import type { Sound } from './sound.ts';
 import { WallView } from './wallView.ts';
 
 /** Time to read what went wrong before the next ball, in milliseconds. */
 const BREATHER = 2300;
-/** A swing this close to a missed ball was probably meant for it. */
-const MEANT_FOR = 900;
 
 /** The practice wall page: one player, one phone, the whole screen. */
 export class Wall {
@@ -23,6 +22,7 @@ export class Wall {
   private lastComing: Coming | null = null;
   /** The way the detector is watching for. */
   private side: Coming['side'] = 'forehand';
+  private otherWayAt = -Infinity;
   private lastSwing = { at: -Infinity, power: 0, error: 0 };
   private readonly view = new WallView(find<HTMLCanvasElement>('#wall-court'));
   private readonly count = el('div', { class: 'count' });
@@ -46,6 +46,7 @@ export class Wall {
     link.on('start', ({ player }) => { if (this.visible && player === this.player) this.view.startSwing(performance.now()); });
     link.on('cancel', ({ player }) => { if (player === this.player) this.view.cancelSwing(); });
     link.on('hit', (hit) => { if (this.visible && hit.player === this.player) this.swing(hit); });
+    link.on('other way', ({ player, at }) => { if (player === this.player) this.otherWayAt = at; });
     link.on('phones', () => this.checkPhones());
     addEventListener('keydown', (event) => {
       if (this.visible && event.key === ' ' && !event.repeat && !(event.target instanceof HTMLButtonElement)) { event.preventDefault(); this.toggle(); }
@@ -174,8 +175,7 @@ export class Wall {
     const { at, power, error } = this.lastSwing, missed = this.lastComing;
     this.cue.hidden = true;
     if (fault === 'miss' && missed) {
-      const off = Math.round(at - missed.arrival);
-      this.say('Missed', Math.abs(off) < MEANT_FOR ? `You swung ${Math.abs(off)} ms too ${off < 0 ? 'early' : 'late'}` : 'No swing seen');
+      this.say('Missed', whyMissed(missed, at, this.otherWayAt));
       this.link.record({ player: this.player, swing: 0, at: missed.arrival, verdict: 'miss', error: null, power: 0, speed: 0, side: missed.side, leftHanded: this.rally.leftHanded, during: 'wall' });
     } else if (fault === 'net') this.say('Into the net', 'Badly timed and too soft');
     else this.say('Out', power > 0.8 && Math.abs(error) < 107 ? 'Too hard for that timing, so it went long' : `Too ${error < 0 ? 'early' : 'late'}, so it went wide`);

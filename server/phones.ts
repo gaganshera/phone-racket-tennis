@@ -19,7 +19,7 @@ const LONG_GAP = 100;
 interface Phone {
   player: Player; device: number; run: number; address: string; port: number;
   info: PhoneInfo; heard: number;
-  order: ReadingOrder; clock: ClockMatcher; swings: SwingDetector; knocks: KnockDetector;
+  order: ReadingOrder; clock: ClockMatcher; swings: SwingDetector; otherWay: SwingDetector; knocks: KnockDetector;
   readings: Reading[]; count: number; lastArrival: number;
   swing: number;
   longestGap: number; longGaps: number;
@@ -39,6 +39,8 @@ export interface PhoneEvents {
   cancel: [{ player: Player; swing: number }];
   hit: [{ player: Player; device: number; swing: number; at: number; heardAt: number; speed: number; confirming: number; beyondLimit: boolean }];
   knock: [{ player: Player; at: number; heardAt: number }];
+  /** A full swing the opposite way to the one asked for, such as a backhand at a forehand. */
+  'other way': [{ player: Player; at: number }];
 }
 
 /** Receives both phones' motion and turns it into swings, on this program's clock. */
@@ -82,7 +84,7 @@ export class PhoneHub extends EventEmitter<PhoneEvents> {
   set(player: Player, side: Side, leftHanded: boolean): void {
     this.settings[player] = { side, leftHanded };
     const phone = this.phones.get(player);
-    if (phone) Object.assign(phone.swings, { side, leftHanded });
+    if (phone) this.watchFor(phone);
   }
 
   settingsOf(player: Player): { side: Side; leftHanded: boolean } { return this.settings[player]; }
@@ -131,6 +133,11 @@ export class PhoneHub extends EventEmitter<PhoneEvents> {
 
   latest(player: Player): Reading | undefined { return this.phones.get(player)?.readings.at(-1); }
 
+  private watchFor(phone: Phone): void {
+    const { side, leftHanded } = this.settings[phone.player];
+    Object.assign(phone.swings, { side, leftHanded });
+    Object.assign(phone.otherWay, { side: side === 'forehand' ? 'backhand' : 'forehand', leftHanded });
+  }
   private correctionOf(phone: Phone): Correction { return this.corrections.get(phone.device) ?? { milliseconds: 0, speed: 1 }; }
   private id(): number { return (this.nextId = (this.nextId + 1) % 0x7fffffff); }
 
@@ -178,11 +185,12 @@ export class PhoneHub extends EventEmitter<PhoneEvents> {
       for (const [other, p] of this.phones) if (p.device === device) this.phones.delete(other);
       phone = {
         player, device, run, address: from.address, port: from.port, info, heard: now,
-        order: new ReadingOrder(), clock: new ClockMatcher(), swings: new SwingDetector(), knocks: new KnockDetector(),
+        order: new ReadingOrder(), clock: new ClockMatcher(), swings: new SwingDetector(), otherWay: new SwingDetector(), knocks: new KnockDetector(),
         readings: [], count: 0, lastArrival: 0, swing: 0, longestGap: 0, longGaps: 0, gaps: [],
       };
       phone.swings.range = info.gyroscopeRange * DEGREES;
-      Object.assign(phone.swings, this.settings[player]);
+      phone.otherWay.range = phone.swings.range;
+      this.watchFor(phone);
       this.phones.set(player, phone);
     }
     Object.assign(phone, { info, heard: now, address: from.address, port: from.port });
@@ -205,8 +213,9 @@ export class PhoneHub extends EventEmitter<PhoneEvents> {
     const correction = this.correctionOf(phone);
     const ours = (t: number) => clock.toOurs(t) + correction.milliseconds;
     for (const reading of fresh) {
-      const event = phone.swings.push(reading), knock = phone.knocks.push(reading);
+      const event = phone.swings.push(reading), knock = phone.knocks.push(reading), opposite = phone.otherWay.push(reading);
       if (!clock.ready) continue;
+      if (opposite?.type === 'hit') this.emit('other way', { player, at: ours(opposite.t) });
       if (knock !== null) this.emit('knock', { player, at: ours(knock), heardAt: now });
       if (event?.type === 'start') {
         phone.swing = this.nextSwing++;

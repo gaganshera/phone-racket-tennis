@@ -7,16 +7,15 @@ import type { Coming } from '../shared/strokes.ts';
 import { el, find, NAMES, offBy } from './dom.ts';
 import type { Link } from './link.ts';
 import { MatchView } from './matchView.ts';
+import { whyMissed } from './missed.ts';
 import { settings } from './settings.ts';
 import type { Sound } from './sound.ts';
 
 const PLAYERS = [1, 2] as const;
-/** A swing this close to a missed ball was probably meant for it, in milliseconds. */
-const MEANT_FOR = 900;
 /** After a phone comes back, time to get ready. */
 const SETTLE = 1500;
 
-interface Half { root: HTMLElement; verdict: HTMLElement; detail: HTMLElement; cue: HTMLElement; side: Coming['side']; last: Coming | null; swungAt: number }
+interface Half { root: HTMLElement; verdict: HTMLElement; detail: HTMLElement; cue: HTMLElement; side: Coming['side']; last: Coming | null; swungAt: number; otherWayAt: number }
 
 /** A match: two phones on a split screen, or one phone against the computer on the whole screen. */
 export class MatchPage {
@@ -27,6 +26,7 @@ export class MatchPage {
   private waitingFor: Player | null = null;
   private resumeAt = Infinity;
   private stoppedByHand = false;
+  private server: Player = 1;
   private lastFrame = 0;
   private readonly idle = new Match();
   private readonly view = new MatchView(find<HTMLCanvasElement>('#match-court'));
@@ -50,7 +50,7 @@ export class MatchPage {
     this.sound = sound;
     const half = (player: Player): Half => {
       const verdict = el('div', { class: 'verdict' }), detail = el('div', { class: 'detail' }), cue = el('div', { class: 'cue', hidden: true });
-      return { root: el('div', { class: 'player', 'data-player': player }, verdict, detail, cue), verdict, detail, cue, side: 'forehand', last: null, swungAt: -Infinity };
+      return { root: el('div', { class: 'player', 'data-player': player }, verdict, detail, cue), verdict, detail, cue, side: 'forehand', last: null, swungAt: -Infinity, otherWayAt: -Infinity };
     };
     this.halves = { 1: half(1), 2: half(2) };
     this.setup = el('span', { class: 'setup' }, this.mode, this.level, el('label', {}, 'Phone', this.phone), this.length, this.left[1].label, this.left[2].label);
@@ -59,6 +59,7 @@ export class MatchPage {
     link.on('start', ({ player }) => { if (this.visible && this.people.includes(player)) this.view.startSwing(player, performance.now(), this.match?.isServing(player) ?? false); });
     link.on('cancel', ({ player }) => this.view.cancelSwing(player));
     link.on('hit', (hit) => { if (this.visible && this.people.includes(hit.player)) this.swing(hit); });
+    link.on('other way', ({ player, at }) => { this.halves[player].otherWayAt = at; });
     link.on('phones', () => this.checkPhones());
     addEventListener('keydown', (event) => {
       if (this.visible && event.key === ' ' && !event.repeat && !(event.target instanceof HTMLButtonElement)) { event.preventDefault(); this.toggle(); }
@@ -186,7 +187,7 @@ export class MatchPage {
   private pan(player: Player): number { return this.people.length === 1 ? 0 : player === 1 ? -0.6 : 0.6; }
 
   private swing({ player, swing, at, power, speed }: Hit): void {
-    const half = this.halves[player], judged = this.match?.swing(player, at, power) ?? null;
+    const half = this.halves[player], serving = this.match?.isServing(player) ?? false, judged = this.match?.swing(player, at, power) ?? null;
     half.swungAt = at;
     if (judged) {
       const { verdict, error } = judged;
@@ -197,7 +198,7 @@ export class MatchPage {
     } else this.sound.whoosh(this.pan(player));
     this.link.record({
       player, swing, at, verdict: judged?.verdict ?? 'no ball', error: judged?.error ?? null, power, speed, side: half.side, leftHanded: settings.leftHanded(player),
-      during: this.match ? 'match' : 'match, stopped',
+      during: this.match ? 'match' : 'match, stopped', serving,
     });
   }
 
@@ -218,6 +219,7 @@ export class MatchPage {
   private happened(event: MatchEvent, now: number, match: Match): void {
     switch (event.type) {
       case 'ready':
+        this.server = event.server;
         this.announce('', '');
         for (const player of this.people) this.say(player, '', player === event.server ? (event.second ? 'Second serve' : 'Your serve') : '');
         if (this.people.includes(event.server)) this.askFor(event.server, 'forehand');
@@ -247,22 +249,25 @@ export class MatchPage {
   private belongsTo(player: Player): string { const name = this.name(player); return name === 'You' ? 'Your' : `${name}'s`; }
 
   private pointOver({ winner, reason, strokes, result }: Extract<MatchEvent, { type: 'point' }>, match: Match): void {
-    const loser = other(winner), lost = this.halves[loser];
+    const loser = other(winner), lost = this.halves[loser], names = { 1: this.name(1), 2: this.name(2) };
     const why = { miss: `${this.name(loser)} missed`, out: 'Out', net: 'Into the net', winner: 'Winner', ace: 'Ace', 'double fault': 'Double fault' }[reason];
     for (const player of this.people) this.halves[player].cue.hidden = true;
     if ((reason === 'miss' || reason === 'ace') && this.people.includes(loser) && lost.last) {
-      const off = lost.swungAt - lost.last.arrival;
-      this.say(loser, 'Missed', Math.abs(off) < MEANT_FOR ? `Swung ${offBy(off)}` : 'No swing seen');
+      this.say(loser, 'Missed', whyMissed(lost.last, lost.swungAt, lost.otherWayAt));
       this.link.record({ player: loser, swing: 0, at: lost.last.arrival, verdict: 'miss', error: null, power: 0, speed: 0, side: lost.last.side, leftHanded: match.isLeftHanded(loser), during: 'match' });
     }
     if (this.people.length === 1 || result !== 'point') this.sound.point(this.people.length === 2 || winner === this.people[0]);
     this.showScore();
-    const { games } = match.score, rally = strokes > 5 ? ` after ${strokes} hits` : '';
+    const { games } = match.score;
+    this.link.send({ type: 'point', point: {
+      opponent: this.people.length === 2 ? 'two phones' : this.level.value, winner: names[winner], reason, strokes, server: names[this.server], games: `${games[this.people[0]]}-${games[other(this.people[0])]}`, result,
+    } });
+    const rally = strokes > 5 ? ` after ${strokes} hits` : '';
     if (result === 'match') {
       const how = `${games[winner]}–${games[loser]}`;
       this.finish(this.name(winner) === 'You' ? `You win ${how}` : `${this.name(winner)} wins ${how}`, `${why}${rally}. Press Start match to play again.`);
     } else if (result === 'game') this.announce(`${this.belongsTo(winner)} game`, `${why}${rally}`);
-    else this.announce(match.score.said({ 1: this.name(1), 2: this.name(2) }) || `${this.belongsTo(winner)} point`, `${why}${rally}`);
+    else this.announce(match.score.said(names) || `${this.belongsTo(winner)} point`, `${why}${rally}`);
   }
 
   private showScore(): void {
