@@ -1,0 +1,216 @@
+# Phone-racket tennis: build plan
+
+Two people play tennis on one Mac, each swinging an Android phone as the racket. Players run by themselves, so you
+only swing. Swings must feel immediate and be fair to both players.
+
+**Status, 26 December 2026:** planned, nothing built. Tick the boxes below as work lands.
+
+## Rules for whoever builds this
+
+- On GitHub, use only the `gaganshera` account.
+- `gaganshera/phantom-wheel` is there to read and copy from. Never change it.
+- Build one step at a time. Step 2 starts only after the owner has run the step 1 checks at home and agreed to go on.
+- Never report a home check as passed unless the owner ran it on the real phones. Simulated phones don't count.
+- Numbers marked *(start)* are first guesses. Tune them on recorded swings, not by feel alone.
+
+## Decisions
+
+Settled by the owner:
+
+| Topic | Decision |
+|---|---|
+| Screen | Split screen, each half looking from behind its own player |
+| Step 1 | Measurements plus one ball to hit, with a hit sound and a phone buzz |
+| Power | One scale for both players: the same swing speed gives the same power. No practice swings |
+| Aiming | By timing first: early goes cross-court, late goes down the line. Swing direction is tested later (step 3) |
+
+Recommended by the analysis, and not objected to:
+
+| Topic | Decision | Why |
+|---|---|---|
+| Laptop | Browser game in Chrome | The relay adds little delay, and Phantom Wheel parts can be reused |
+| Phones | Small Android app | Chrome blocks motion sensors on plain `http://` pages. An app also gets exact reading times and can keep Wi-Fi awake |
+| Connection | UDP from phone to a Node program on the Mac, then a local WebSocket to the page | Browsers can't receive UDP. UDP never stalls to resend old data |
+| Pairing | Scan a QR code once, then reconnect automatically | Scan again only if the Mac's address changes |
+| Swing detection | On the Mac, the same code for both phones | Fair, and can be tuned without reinstalling the app |
+| Judging | By when the swing happened, not when its message arrived | Wi-Fi delay then can't decide a point |
+
+## Known facts
+
+**Equipment**
+- Mac with an M3 chip. Rackets: a Samsung (model not known yet) and a Pixel 2 XL (Android 11). All on one home Wi-Fi.
+- The Samsung has opened a web page from the Mac on port 8000. The Pixel and UDP are both untested.
+
+**Android**
+- Apps targeting Android 12 or later get at most 200 readings a second unless they declare
+  `HIGH_SAMPLING_RATE_SENSORS`. Asking for more without it throws a `SecurityException`. Turning off microphone access
+  in the phone's quick toggles also slows the sensors. ([source](https://developer.android.com/develop/sensors-and-location/sensors/sensors_overview))
+- Android 11's rules only require an accelerometer to reach 4g. They set no minimum gyroscope range for ordinary
+  phones, and merely recommend that reading times be accurate to within 100 ms. So measure ranges and timing on both phones.
+  ([source](https://android.googlesource.com/platform/compatibility/cdd/+/refs/tags/android-11.0.0_r19/7_hardware-compatibility/7_3_sensors.md))
+- Wi-Fi low-latency mode needs a Wi-Fi lock, the app in front, the screen on, and a network with internet access.
+  ([source](https://source.android.com/docs/core/connect/wifi-low-latency))
+- Apps targeting Android 17 (level 37) need a permission to reach the local network. Target level 36 to avoid it.
+  ([source](https://developer.android.com/privacy-and-security/local-network-permission))
+- Samsung phones released with One UI 6.1.1 or later block sideloaded apps by default, through Auto Blocker.
+  ([source](https://www.samsung.com/au/support/mobile-devices/protect-your-galaxy-device-with-the-new-auto-blocker-feature/))
+
+**Mac**
+- Some Mac owners report regular Wi-Fi delays linked to AirDrop.
+  ([source](https://discussions.apple.com/thread/254004510)) The 10-minute check will show whether this one has them.
+
+**Relay speed:** UDP to Node to a Chromium page and back took 0.63 ms typically and 1.02 ms at the 99th percentile
+(4,000 messages). That was in a Linux cloud container, not on the Mac.
+
+## Step 1: swing test with one ball
+
+### Layout
+
+```
+server/      Node program: serves the page and the app download, receives UDP, relays to the page, saves recordings
+shared/      Swing detector, clock matching, message format. No browser or Node code, so it is easy to test
+web/         The page: pairing, live readings, one-ball scene, checks
+android/     The racket app, in Kotlin
+tools/       Pretend phone, which replays recordings with added delay and loss
+tests/
+recordings/  Raw motion from real swings
+results/     One JSON file per check run
+```
+
+Use TypeScript, Vite, Vitest and three.js, as Phantom Wheel does. One command, `npm start`, runs everything on the Mac.
+
+### Build order
+
+- [ ] **1. Messages and relay.** The Mac listens on TCP 8000 (page and app download) and UDP 8001 (phones).
+  - Pairing details in the QR code: the Mac's address, port and a random key. Ignore messages without the key.
+  - Phone to Mac, one message per gyroscope reading: key, player, sequence number and the last 8 readings *(start)*.
+    Each reading has its sensor time in nanoseconds (64-bit), rotation x/y/z and the latest acceleration x/y/z.
+  - The Mac drops readings it already has, so a lost message costs nothing if a later one arrives.
+  - Mac to phone: clock questions, and buzz commands sent 3 times with an ID so the phone buzzes once.
+- [ ] **2. Pretend phone.** Replays a recording or a made-up swing over UDP, with settable delay, jitter, loss,
+  clock offset and drift. Everything below is tested with two of these before real phones.
+- [ ] **3. Clock matching.** About 10 times a second, the Mac asks each phone for its time and trusts the quickest
+  round trips. Convert every sensor time to Mac time, and allow for slow drift. Match the page's clock to Node's the same way.
+- [ ] **4. Racket app.**
+  - Minimum Android level 29, target level 36.
+  - Declare `HIGH_SAMPLING_RATE_SENSORS`, and ask both phones for exactly 5,000 µs (200 a second) so they are treated alike.
+  - Use the uncorrected sensor `timestamp` from each reading, not the time it was received.
+  - Hold a `WIFI_MODE_FULL_LOW_LATENCY` lock and keep the screen on. Full screen, ignoring touches made by the grip.
+  - Large connection status in each player's colour. Report battery, sensor names and `getMaximumRange()`.
+  - Scan the QR code in the app, with typing the address as a fallback. Try Google's code scanner first
+    (`play-services-code-scanner`); its needs were not checked, so use a bundled scanner if it is unsuitable.
+  - Sign every build with one test key kept in this private repo. Otherwise a build from another machine won't install
+    over the old one.
+  - Commit the finished APK so the Mac can offer it at `/app`, with a QR code to install it. The Mac needs no Android tools.
+- [ ] **5. Swing detector** (details below), with tests.
+- [ ] **6. One-ball page.** Split screen, one ball per player, arriving on a steady beat. Hit sound, buzz and
+  early/late/perfect feedback. Plain graphics are fine.
+- [ ] **7. Checks page.** Runs and saves every check in the table below, showing pass or fail against its target.
+- [ ] **8. Instructions.** README steps for installing, pairing and running each check at home.
+
+### Swing detector
+
+1. Track which way is up by combining gyroscope and accelerometer. Rely on rotation for the swing itself, because the
+   accelerometer may hit its limit.
+2. Measure rotation around the vertical for direction, and total rotation without the wrist twist (around the phone's
+   long side) for speed.
+3. **A forehand backswing turns the same way as a backhand swing.** Rotation alone can't tell them apart. The game
+   must tell the detector which side the ball is coming to, and whether the player is left-handed. In step 1 the ball
+   always comes to the forehand, with a key to switch sides.
+4. **Start:** forward rotation above 250°/s for 2 readings *(start)*. The player on screen starts swinging now.
+5. **Hit:** the moment of fastest rotation, which must pass 400°/s *(start)*. Confirm it once the speed has fallen for
+   2 or 3 readings, and estimate the peak between readings.
+6. **Re-arm:** after 250 ms and once below 150°/s *(start)*, so the follow-through and buzz don't count as another swing.
+7. **Power:** speed at the hit, on one scale for both phones. Full power is reached at or below 90% of the lower of
+   the two phones' maximum ranges *(start)*. If one phone reads differently, correct that phone, never the player.
+
+### Timing rules
+
+- A hit counts if it is within 120 ms of the ball's arrival, and is perfect within 40 ms *(start)*.
+- Wait up to 100 ms after the last chance to hit before calling a miss, so a late message still counts *(start)*.
+- One screen-delay setting shifts judging equally for both players.
+- Save the raw motion of every swing with its result. Step 3 needs these recordings.
+
+### Automated tests
+
+- Made-up and recorded swings: right count, hit time and speed. Forehand, backhand, left-handed, backswing only,
+  walking, bouncing on the spot, knocks, and speeds beyond the sensor's limit.
+- The same swing through two pretend phones, one with bad delay, loss and clock offset, gives the same result.
+- Clock matching stays within 2 ms with drift and uneven delay *(start)*.
+- A browser test with two pretend phones: pair, hit, miss, disconnect, reconnect.
+
+### Checks at home
+
+All must pass before step 2. The targets are judgements, to adjust after the first session.
+
+| Check | How | Target |
+|---|---|---|
+| Swings count | 100 swings per person, one per beep | At least 98 detected, none counted twice |
+| No false swings | 5 minutes of walking, waiting and backswings | At most 1 |
+| Delay | Knock the phone on a table; the screen flashes. Film both in slow motion with the other phone | Usually under 70 ms; 19 in 20 under 100 ms |
+| Fair phones | Strap both phones together, 100 swings | Hit times within 10 ms, power within 5% |
+| Steady connection | 10 minutes of play with both phones | No gap over 100 ms |
+| Feel | Both players play, swap phones and play again | Neither can tell which phone is better |
+
+- A real swing takes slightly longer than a knock, because its peak must be confirmed. Report that extra time separately.
+- **Fair phones is essential**, since both players share one power scale. If the hit times differ by a steady amount,
+  correct for it per phone and run the check again.
+- If the delay target is missed, find which part is slow before changing anything. Consider a native engine only if
+  drawing in the browser is the cause.
+
+## Step 2: rally
+
+- [ ] Ball flight, bounce, net and lines, with players who run to the ball.
+- [ ] A practice wall, so one person can test.
+- [ ] Two players on the split screen, aiming by timing. Low-to-high swings add topspin.
+- [ ] Left-handed setting. Pause when a phone disconnects or its app leaves the front.
+- [ ] Automatic matches between two computer players, checking that neither side has an advantage.
+
+**Done when** both players can keep a rally going and lost points feel like their own doing.
+
+## Step 3: check aiming by swing direction
+
+- [ ] Study the saved swings for a usable direction.
+- [ ] Each player makes 50 aimed swings on each phone.
+
+**Switch only if** at least 9 in 10 go the intended way and both phones do equally well. Otherwise keep timing.
+
+## Step 4: the full game
+
+- [ ] Serves and scoring, with short matches.
+- [ ] Music, crowd and more effects.
+- [ ] Final court, players and lighting. Reduce detail if split screen drops below the screen's refresh rate.
+
+## What to reuse from Phantom Wheel
+
+Read at commit `be890ec`. Copy files in, and keep the credits for any sounds used (`public/sounds/CREDITS.md`, all CC0).
+
+| Take | From | Watch out for |
+|---|---|---|
+| Sound player: varied hits, echo, music that steps back | `src/game/sound.ts` | Remove the engine sounds |
+| Sky, light and final picture effects | `src/game/skies.ts`, `sky.ts`, `ScenePass` in `scene.ts` | Drawn twice in split screen |
+| Automatic sharpness | `src/game/sharpness.ts` | Tuned for 60 pictures a second; adjust for a 120 Hz screen |
+| Confetti, textures, menu style | `src/game/confetti.ts`, `textures.ts`, `src/style.css` | |
+| Test approach: simulated play to prove fairness | `tests/race.test.ts` | |
+
+Leave the car, road, camera tracking and gesture detection. Its `PushDetector` waits 50 ms before reacting, which is
+too slow for a swing.
+
+## Installing
+
+- **Mac:** Node and Chrome, probably there already from Phantom Wheel. Allow incoming connections for Node if macOS
+  asks. No Android Studio or game engine.
+- **Phones:** only the racket app. Allow installs from Chrome when asked. On the Samsung, Auto Blocker may need turning off.
+- **Building the app in a cloud session:** Java 21 is there, but the Android tools are not. `dl.google.com` is allowed in the
+  owner's Default environment. Install the command-line tools, platform 36 and build tools, and use a Gradle
+  wrapper version that suits the Android plugin.
+
+## Still to find out
+
+- The Samsung's model and Android version.
+- Whether the Mac is an Air or a Pro, which decides its screen's refresh rate.
+- Whether a TV will be used. If so, use its game mode and set the screen delay.
+
+## At home
+
+Use wrist loops or grippy cases and leave space between players. Turn on Do Not Disturb on both phones.
