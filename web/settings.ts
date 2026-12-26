@@ -2,7 +2,7 @@ import type { Taught } from '../shared/aim.ts';
 import type { Player } from '../shared/messages.ts';
 import type { Side } from '../shared/swing.ts';
 
-export interface AimMemory { taught: Record<Side, Taught>; /** Test swings that went the intended way, and all of them. */ proof: Record<Side, { right: number; of: number }>; date: string }
+export interface AimMemory { taught: Record<Side, Taught>; /** Swings read the intended way while hidden from the learning, and all of them. */ proof: Record<Side, { right: number; of: number }>; rounds: number }
 
 /** Choices kept in this browser and shared by every page. */
 export const settings = {

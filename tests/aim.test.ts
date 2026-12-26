@@ -55,6 +55,29 @@ describe('learning to aim', () => {
   });
 });
 
+describe('the owner\'s aimed swings', () => {
+  const rounds = ['2026-12-26T22-22-52-998Z', '2026-12-26T22-26-05-411Z'].map((name) => (JSON.parse(readFileSync(`results/${name}-aim-practice.json`, 'utf8')) as { lessons: Lesson[] }).lessons);
+  const of = (side: Side) => rounds.map((round) => round.filter((l) => l.side === side));
+  it('are read the right way when hidden from the learning', () => {
+    expect(selfCheck(...of('forehand'))).toBeGreaterThanOrEqual(0.88);
+    expect(selfCheck(...of('backhand'))).toBeGreaterThanOrEqual(0.95);
+  });
+  it('are still read when they all go the same way', () => {
+    // Learned from one round and tried on the other, both ways round, since 15 swings say little.
+    const share = (side: Side, target: number) => {
+      const [first, second] = of(side), runs = [[first, second], [second, first]].map(([lessons, others]) => {
+        const taught = teach(lessons);
+        return others.filter((l) => l.target === target).map((l) => Math.sign(readAim(taught, l.shape, l.error)) === target);
+      }).flat();
+      return runs.filter(Boolean).length / runs.length;
+    };
+    for (const target of [-1, 1]) {
+      expect(share('forehand', target)).toBeGreaterThan(0.72);
+      expect(share('backhand', target)).toBeGreaterThan(0.9);
+    }
+  });
+});
+
 describe('aim practice', () => {
   const run = (choose: (e: Extract<DrillEvent, { type: 'coming' }>, n: number) => number | null, leftHanded = false) => {
     const drill = new AimDrill(2, 1, randomFrom(4)), seen: DrillEvent[] = [];

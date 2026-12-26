@@ -4,6 +4,7 @@ import type { Hit } from '../shared/link.ts';
 import type { Player } from '../shared/messages.ts';
 import { turn } from '../shared/strokes.ts';
 import type { Side } from '../shared/swing.ts';
+import { learnAim } from './aiming.ts';
 import { el, find, NAMES } from './dom.ts';
 import { Choice, Half, pop } from './hud.ts';
 import type { Link } from './link.ts';
@@ -66,6 +67,7 @@ export class AimPage {
     if (visible === this.visible) return;
     this.visible = visible;
     if (!visible) return;
+    this.shownPhones = '';
     if (!this.link.phone(this.player)?.connected) this.player = this.link.phones.find((p) => p.connected)?.player ?? this.player;
     this.choose(this.player);
     this.checkPhones();
@@ -99,11 +101,11 @@ export class AimPage {
     this.result.hidden = !memory;
     if (memory) this.report(memory);
   }
-  private report({ proof }: AimMemory): void {
+  private report({ proof, rounds }: AimMemory): void {
     const right = proof.forehand.right + proof.backhand.right, of = proof.forehand.of + proof.backhand.of, share = of ? right / of : 0;
     const verdict = share >= GOOD ? 'It can read your aim' : share >= FAIR ? 'It reads your aim most of the time' : 'It can\'t read your aim reliably';
     const advice = share >= GOOD ? 'Worth using in a match.' : share >= FAIR ? 'Playable, but some shots will go the wrong way.' : 'Aiming by timing will serve you better.';
-    this.result.replaceChildren(el('h3', {}, verdict), el('p', {}, `${right} of ${of} test swings went the way you aimed: forehand ${proof.forehand.right} of ${proof.forehand.of}, backhand ${proof.backhand.right} of ${proof.backhand.of}. ${advice}`),
+    this.result.replaceChildren(el('h3', {}, verdict), el('p', {}, `Judging each swing without having learned from it, it was right for ${right} of ${of}: forehand ${Math.round((proof.forehand.right / proof.forehand.of) * 100)}%, backhand ${Math.round((proof.backhand.right / proof.backhand.of) * 100)}%. ${advice}${rounds > 1 ? ` Learned from ${rounds} rounds.` : ' Another round would teach it more.'}`),
       el('div', { class: 'aims' }, ...([['By timing', false], ['By swing', true]] as const).map(([text, on]) => {
         const button = el('button', { type: 'button', class: settings.aimBySwing() === on ? 'main' : '' }, `Aim ${text.toLowerCase()}`);
         button.onclick = () => { settings.setAimBySwing(on); this.showMemory(); };
@@ -200,13 +202,13 @@ export class AimPage {
   }
 
   private finish(): void {
-    const phone = this.link.phone(this.player)!, { proof, lessons } = this;
-    // From here on it knows the test swings too.
-    const memory: AimMemory = { taught: Object.fromEntries(SIDES.map((side) => [side, teach(lessons.filter((l) => l.side === side))])) as Record<Side, Taught>, proof, date: new Date().toISOString() };
-    settings.setAim(phone.device, this.drill.leftHanded, memory);
-    void fetch('/api/results', { method: 'POST', body: JSON.stringify({ check: 'Aim practice', date: memory.date, quick: QUICK, pretend: phone.info.pretend === true, model: phone.info.model, device: phone.device, leftHanded: this.drill.leftHanded, proof, taught: memory.taught, lessons }) }).catch(() => {});
+    const phone = this.link.phone(this.player)!, { proof, lessons } = this, { leftHanded } = this.drill;
     this.sound.cheer(1);
     this.stop();
+    const body = JSON.stringify({ check: 'Aim practice', date: new Date().toISOString(), quick: QUICK, pretend: phone.info.pretend === true, model: phone.info.model, device: phone.device, leftHanded, proof, lessons });
+    // Once it is saved, learn again from every round so far.
+    void fetch('/api/results', { method: 'POST', body }).then(() => learnAim(phone.device, leftHanded)).then(() => { if (this.visible && !this.running) this.showMemory(); })
+      .catch(() => { this.note.textContent = 'This round could not be saved. Is the game still running?'; });
   }
   private announce(headline: string, reason: string): void { this.headline.textContent = headline; this.reason.textContent = reason; }
 }

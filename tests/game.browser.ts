@@ -223,7 +223,7 @@ test('aim practice learns, proves itself, and steers a wall rally', async ({ pag
     red.swingAt(arrival - performance.timeOrigin, { side: side as 'forehand', aim: target * 0.8, speed: 900 });
   }
   await expect(page.locator('#aim .result h3')).toHaveText('It can read your aim', { timeout: 10_000 });
-  await expect(page.locator('#aim .result p')).toContainText('4 of 4 test swings');
+  await expect(page.locator('#aim .result p')).toContainText('of 16: forehand');
   await page.getByRole('button', { name: 'Aim by swing' }).click();
   const [file] = (await readdir(join(game.folder, 'results'))).filter((f) => f.includes('aim-practice'));
   expect(JSON.parse(await readFile(join(game.folder, 'results', file), 'utf8'))).toMatchObject({ pretend: true, quick: true, proof: { forehand: { right: 2, of: 2 } } });

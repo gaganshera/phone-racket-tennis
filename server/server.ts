@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { appendFile, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
@@ -23,6 +23,8 @@ const LEAST_MOVEMENT = 2;
 const FOLLOW_THROUGH = 600;
 /** Play shorter than this, in seconds, says too little about the connection to log. */
 const SHORTEST_SESSION = 10;
+/** Aiming learns from this many of the latest practice rounds. Swings change over time. */
+const AIM_ROUNDS = 5;
 
 export interface Options { root: string; data?: string; webPort?: number; udpPort?: number; address?: string }
 export interface Running { hub: PhoneHub; info: Info; key: string; url: string; close(): Promise<void> }
@@ -78,6 +80,15 @@ export async function startServer({ root, data = root, webPort = 8000, udpPort =
     // Everything else, the pairing key included, is only for this Mac's own browser.
     if (!isThisMac(request)) return void respond(response, 403, 'Open this page on the Mac itself. Phones only need /app.');
     if (path === '/api/info') return void respond(response, 200, JSON.stringify(info), TYPES['.json']);
+    if (path === '/api/aim') {
+      // Every practice round with this phone in this hand, oldest first, so the game keeps learning from all of them.
+      const query = new URL(request.url ?? '/', 'http://mac').searchParams, folder = join(data, 'results'), rounds: unknown[] = [];
+      for (const name of (await readdir(folder)).filter((f) => f.endsWith('-aim-practice.json')).sort()) {
+        const round = JSON.parse(await readFile(join(folder, name), 'utf8')) as { device: number; leftHanded: boolean; lessons: unknown };
+        if (String(round.device) === query.get('device') && String(round.leftHanded) === query.get('left')) rounds.push(round.lessons);
+      }
+      return void respond(response, 200, JSON.stringify(rounds.slice(-AIM_ROUNDS)), TYPES['.json']);
+    }
     if (path === '/api/results' && request.method === 'POST') {
       if (!sameSite(request)) return void respond(response, 403);
       let text = '';

@@ -225,8 +225,11 @@ counted as 19 swings in 20; the largest differences are shown too.
   court is only about 11 degrees either way. So no fixed rule can work: the game learns each player's own aimed swings
   (`shared/aim.ts`), from what is known by the moment of the hit.
 - [x] Aim practice: 40 swings to learn from, then 20 it has never seen as proof. Learning from made-up targets scores 50%.
-- [ ] The owner has done it. **Keep it only if** at least 17 of the 20 test swings go the right way, and it feels better in a
-  match. Otherwise delete the branch; `master` has never had it.
+- [x] The owner did two rounds on the Samsung: 39 of 40 test swings went the right way. A stricter test, with each of all 120
+  swings hidden from the learning in turn, gives 90% of forehands and 98% of backhands. Made-up targets give 50%. Backhands
+  are read from the racket's motion alone; forehands lean partly on timing, and those aimed left are the weakest.
+- [ ] The owner has played a match with it. **Keep it only if** it feels better than timing. Otherwise delete the branch;
+  `master` has never had it.
 
 ## What to reuse from Phantom Wheel
 

@@ -1,5 +1,6 @@
 import type { Info } from '../shared/link.ts';
 import { AimPage } from './aim.ts';
+import { keepAimsFresh } from './aiming.ts';
 import { Checks } from './checks.ts';
 import { el, find, NAMES } from './dom.ts';
 import { Link } from './link.ts';
@@ -75,6 +76,7 @@ find('#menu nav').append(toggle('Music', settings.music, settings.setMusic), tog
 for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => sound.wake(), { once: true });
 find('#back').onclick = () => { sound.wake(); show('menu'); };
 
+keepAimsFresh(link);
 link.on('phones', () => {
   const status = find('#connection');
   if (!link.connected) return status.replaceChildren(el('span', {}, 'The game has stopped. Run npm start.'));

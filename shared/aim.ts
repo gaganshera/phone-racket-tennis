@@ -15,7 +15,7 @@ export interface Shape {
 }
 export const FEATURES = [
   'heading at the hit, from where the racket waited', 'furthest back, from where the racket waited', 'turn from furthest back to the hit', 'time from furthest back to the hit',
-  'how far the racket points up', 'how fast it rises', 'wrist twist', 'face, left to right', 'face, open or closed', 'heading at the hit, from recent swings', 'timing',
+  'how far the racket points up', 'how fast it rises', 'wrist twist', 'face, left to right', 'face, open or closed', 'heading at the hit, from straight ahead', 'timing',
 ] as const;
 
 interface Moment { t: number; heading: number; pitch: number; speed: number; twist: number; up: readonly [number, number, number] }
@@ -63,10 +63,19 @@ export class ShapeReader {
 /** One aimed swing: what it looked like, and where the player meant it to go. */
 export interface Lesson { side: Side; /** -1 left, 1 right. */ target: -1 | 1; shape: Shape; error: number }
 /** What was learned about one side: how much each measure says about direction. */
-export interface Taught { middle: number[]; spread: number[]; weight: number[]; recent: number[] }
+export interface Taught {
+  middle: number[]; spread: number[]; weight: number[];
+  /** How far a swing aimed fully right turns the heading at the hit away from straight ahead. */
+  lean: number;
+  /** Where straight ahead seemed to be, judging by each of the last few swings. */
+  recent: number[];
+}
 
 const median = (v: readonly number[]) => { const s = [...v].sort((a, b) => a - b), h = s.length >> 1; return s.length ? (s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2) : 0; };
-/** Headings drift, so each is compared with the last few on the same side. */
+/**
+ * Headings drift, so straight ahead is worked out from the last few swings on the same side. Each swing's own aim is taken
+ * off first: otherwise ten shots to the left in a row would make left look like straight ahead.
+ */
 const RECENT = 8;
 
 /** All the numbers for one swing, in the order of `FEATURES`. */
@@ -84,7 +93,7 @@ function solve(a: number[][], b: number[]): number[] {
   return m.map((row, i) => row[n] / row[i]);
 }
 
-function fit(rows: readonly number[][], targets: readonly number[]): Omit<Taught, 'recent'> {
+function fit(rows: readonly number[][], targets: readonly number[]): Pick<Taught, 'middle' | 'spread' | 'weight'> {
   const count = rows[0].length, middle = Array.from({ length: count }, (_, k) => rows.reduce((s, r) => s + r[k], 0) / rows.length);
   const spread = middle.map((m, k) => Math.sqrt(rows.reduce((s, r) => s + (r[k] - m) ** 2, 0) / rows.length) || 1);
   const x = rows.map((r) => r.map((v, k) => (v - middle[k]) / spread[k])), lift = targets.reduce((s, t) => s + t, 0) / targets.length;
@@ -93,32 +102,51 @@ function fit(rows: readonly number[][], targets: readonly number[]): Omit<Taught
   const a = middle.map((_, i) => middle.map((__, j) => x.reduce((s, r) => s + r[i] * r[j], 0) + (i === j ? hold : 0)));
   return { middle, spread, weight: solve(a, middle.map((_, i) => x.reduce((s, r, n) => s + r[i] * (targets[n] - lift), 0))) };
 }
-const score = ({ middle, spread, weight }: Omit<Taught, 'recent'>, row: readonly number[]) =>
+const score = ({ middle, spread, weight }: Pick<Taught, 'middle' | 'spread' | 'weight'>, row: readonly number[]) =>
   // A wild value counts no more than an unusual one.
   row.reduce((s, v, k) => s + weight[k] * Math.max(-3, Math.min(3, (v - middle[k]) / spread[k])), 0);
 
-function prepare(lessons: readonly Lesson[]): { rows: number[][]; targets: number[]; recent: number[] } {
-  const recent: number[] = [], rows = lessons.map(({ shape, error }) => { const row = numbers(shape, error, recent); recent.push(shape.heading); if (recent.length > RECENT) recent.shift(); return row; });
-  return { rows, targets: lessons.map((l) => l.target), recent };
+const remember = (recent: number[], straight: number) => { recent.push(straight); if (recent.length > RECENT) recent.shift(); };
+
+/** Half the usual difference in heading between swings aimed right and left. */
+function leanOf(rounds: readonly (readonly Lesson[])[]): number {
+  // Within a round only, since a new round starts from a new heading.
+  const gaps = rounds.flatMap((round) => {
+    const [left, right] = [-1, 1].map((target) => round.filter((l) => l.target === target).map((l) => l.shape.heading));
+    return left.length && right.length ? [(median(right) - median(left)) / 2] : [];
+  });
+  return median(gaps);
+}
+function prepare(rounds: readonly (readonly Lesson[])[]): { rows: number[][]; targets: number[]; recent: number[]; lean: number } {
+  const lean = leanOf(rounds), rows: number[][] = [], targets: number[] = [];
+  let recent: number[] = [];
+  for (const round of rounds) {
+    recent = [];
+    for (const { shape, error, target } of round) {
+      rows.push(numbers(shape, error, recent));
+      targets.push(target);
+      remember(recent, shape.heading - target * lean);
+    }
+  }
+  return { rows, targets, recent, lean };
 }
 
-/** Learns from aimed swings on one side. Needs a few each way. */
-export function teach(lessons: readonly Lesson[]): Taught {
-  const { rows, targets, recent } = prepare(lessons);
-  return { ...fit(rows, targets), recent };
+/** Learns from rounds of aimed swings on one side, oldest first. Each needs a few each way. */
+export function teach(...rounds: readonly (readonly Lesson[])[]): Taught {
+  const { rows, targets, recent, lean } = prepare(rounds);
+  return { ...fit(rows, targets), recent, lean };
 }
 
 /** The share of swings it gets right when each is hidden from it while it learns. About a half means it can't tell. */
-export function selfCheck(lessons: readonly Lesson[]): number {
-  const { rows, targets } = prepare(lessons);
+export function selfCheck(...rounds: readonly (readonly Lesson[])[]): number {
+  const { rows, targets } = prepare(rounds);
   const right = rows.filter((row, i) => Math.sign(score(fit(rows.filter((_, k) => k !== i), targets.filter((_, k) => k !== i)), row)) === targets[i]).length;
   return right / rows.length;
 }
 
-/** Which way a swing was aimed: -1 is far left, 1 far right. Remembers its heading for the next. */
+/** Which way a swing was aimed: -1 is far left, 1 far right. Remembers where straight ahead is for the next. */
 export function readAim(taught: Taught, shape: Shape, error: number): number {
-  const aim = score(taught, numbers(shape, error, taught.recent));
-  taught.recent.push(shape.heading);
-  if (taught.recent.length > RECENT) taught.recent.shift();
-  return Math.max(-1, Math.min(1, aim * 1.25));
+  const aim = Math.max(-1, Math.min(1, score(taught, numbers(shape, error, taught.recent)) * 1.25));
+  remember(taught.recent, shape.heading - aim * taught.lean);
+  return aim;
 }
