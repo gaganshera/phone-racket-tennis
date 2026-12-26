@@ -1,1 +1,79 @@
 # phone-racket-tennis
+
+Two people play tennis on one Mac, each swinging an Android phone as the racket. See [PLAN.md](PLAN.md) for the whole
+plan. This is step 1: a swing test with one ball for each player.
+
+## Start the game
+
+You need Node 22 and Google Chrome.
+
+```bash
+npm install
+npm start
+```
+
+The page opens in Chrome. If macOS asks whether to allow incoming connections for Node, choose Allow. If port 8000 is
+busy, the page moves to the next free port. The phones always use UDP port 8001.
+
+## Set up each phone, once
+
+1. Put the phone on the same Wi-Fi as the Mac.
+2. On the Mac, open **Pair**. Scan the code at the bottom with the phone's camera and download the app.
+3. Open the download. If asked, allow installs from Chrome.
+4. Open **Tennis racket**, tap **Scan the code**, and scan the Red or the Blue code. The first scan may have to download
+   Google's scanner. If it won't start, tap **Type the address** and type the line under the code.
+5. The phone turns red or blue and says Ready.
+
+It reconnects by itself from then on. Scan again only if the Mac's address changes: hold **Hold here to pair again** for
+a second and a half first.
+
+## Before playing
+
+On this Mac, AirDrop's radio link makes Wi-Fi stall about once a second. Turn it off before you play or run the checks:
+
+```bash
+sudo ifconfig awdl0 down
+```
+
+AirDrop and similar features stop until you run the same command with `up`. macOS may turn the link back on by itself, so
+the game says so at startup if it is on. A network cable to the router should avoid this, but hasn't been tried.
+
+Turn on Do Not Disturb on both phones, put on a wrist loop, and leave space between you.
+
+## Play
+
+Hold the phone like a racket handle, with its long side pointing along the racket. Open **Play** and press **Start**.
+Swing as the ring closes on the ball. Early sends the ball cross-court, late sends it down the line.
+
+- `Q` and `P` switch Red and Blue between forehand and backhand. The game must know which, because a forehand backswing
+  turns the same way as a backhand.
+- Tick the box for a left-handed player.
+- **Screen delay** moves the timing equally for both players. Use it if everyone seems late, such as on a TV.
+
+## Checks at home
+
+All six must pass on the real phones before step 2. Open **Checks**. Each run is saved in `results/`, and every swing's
+raw motion in `recordings/`, along with that of balls missed while the phone was moving.
+
+| Check | What to do |
+|---|---|
+| Swings count | Each person presses their colour and swings once at each beep, 100 times |
+| No false swings | Press Start. Walk, wait and make backswings for 5 minutes, without swinging forward |
+| Delay | Press Start and darken the room a little. Film the phone and the screen together in slow motion while knocking the phone on the table 20 times. Count the frames from each knock to its flash, type them in, and press Finish |
+| Fair phones | Strap both phones together, facing the same way. Set the same side and hand for both on the Play page. Press Start and make 100 swings. If it offers to correct the Blue phone, accept and run it again |
+| Steady connection | Press Start and play about with both phones for 10 minutes |
+| Feel | Play, swap phones, play again. Then both answer |
+
+Keep the Checks page in front while a check runs. Pretend phones, quick mode and checks stopped early never count.
+
+## For whoever builds this
+
+```bash
+npm test               # swing detector, clocks, judging, relay
+npm run build && npm run test:browser   # the page in Chrome, with two pretend phones
+npm run phone -- --player 2 --delay 20 --jitter 30 --loss 0.1   # a pretend phone for a running game
+npm run phone -- --player 1 --replay recordings/FILE.jsonl      # swings from a recording
+android/build-app.sh   # builds android/racket.apk; needs the Android SDK and Java 21
+```
+
+Add `?quick` to the page's address to shorten the checks while working on them.

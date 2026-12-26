@@ -1,0 +1,38 @@
+import type { Verdict } from './judge.ts';
+import type { PhoneInfo, Player, Reading } from './messages.ts';
+import type { Side } from './swing.ts';
+
+/** Messages between the Node program and the page. Times are Node's, in milliseconds. */
+export interface PhoneView {
+  player: Player; device: number; info: PhoneInfo; connected: boolean; readingsPerSecond: number;
+  roundTrip: number | null; drift: number; clockReady: boolean; missing: number; longestGap: number; longGaps: number;
+  correction: { milliseconds: number; speed: number };
+}
+export interface Hit {
+  player: Player; device: number; swing: number; at: number; heardAt: number;
+  /** Degrees per second. */
+  speed: number;
+  /** 0 to 1, on one scale for both players. */
+  power: number;
+  /** Extra milliseconds spent making sure the fastest moment had passed. */
+  confirming: number; beyondLimit: boolean;
+}
+export type ToPage =
+  | { type: 'clock'; id: number; time: number }
+  | { type: 'refresh' }
+  | { type: 'phones'; phones: PhoneView[] }
+  | { type: 'live'; player: Player; reading: Reading }
+  | { type: 'start'; player: Player; swing: number; at: number }
+  | { type: 'cancel'; player: Player; swing: number }
+  | ({ type: 'hit' } & Hit)
+  | { type: 'knock'; player: Player; at: number; heardAt: number };
+/** A swing, or a ball nobody hit: then `at` is when the ball arrived, and `swing` is 0. `at` is Node's time. */
+export interface SwingResult { player: Player; swing: number; at: number; verdict: Verdict | 'no ball' | 'miss' | 'no page'; error: number | null; power: number; speed: number; side: Side; leftHanded: boolean; during: string }
+export type ToServer =
+  | { type: 'clock'; id: number }
+  | { type: 'settings'; player: Player; side: Side; leftHanded: boolean }
+  | { type: 'buzz'; player: Player; milliseconds: number; strength: number }
+  | { type: 'result'; result: SwingResult }
+  | { type: 'reset gaps' }
+  | { type: 'correct'; device: number; milliseconds: number; speed: number };
+export interface Info { address: string; udpPort: number; webPort: number; hasApp: boolean; appLink: string; appCode: string; players: Record<Player, { link: string; typed: string; code: string }> }

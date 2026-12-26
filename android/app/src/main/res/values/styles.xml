@@ -1,0 +1,6 @@
+<resources>
+    <style name="Racket" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:colorAccent">#D8F34A</item>
+    </style>
+</resources>

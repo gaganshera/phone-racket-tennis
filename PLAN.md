@@ -3,7 +3,10 @@
 Two people play tennis on one Mac, each swinging an Android phone as the racket. Players run by themselves, so you
 only swing. Swings must feel immediate and be fair to both players.
 
-**Status, 26 December 2026:** planned, nothing built. Tick the boxes below as work lands.
+**Status, 26 December 2026:** step 1 is built and tested with pretend phones and an Android emulator, and both
+phones connect and send their readings. The owner has
+played one round on each phone and says hits land when the swing does. None of the checks at
+home have been run yet, so step 2 can't start. Tick the boxes below as work lands.
 
 ## Rules for whoever builds this
 
@@ -38,8 +41,16 @@ Recommended by the analysis, and not objected to:
 ## Known facts
 
 **Equipment**
-- Mac with an M3 chip. Rackets: a Samsung (model not known yet) and a Pixel 2 XL (Android 11). All on one home Wi-Fi.
-- The Samsung has opened a web page from the Mac on port 8000. The Pixel and UDP are both untested.
+- 14-inch MacBook Pro with an M3 chip. Its own screen runs at up to 120 Hz; the monitor attached on 26 December runs at 60 Hz.
+- Rackets: a Samsung Galaxy M21 (SM-M215F, Android 12, One UI 4.1, so no Auto Blocker) and a Pixel 2 XL (Android 11).
+  All on one home Wi-Fi.
+- The Samsung runs the racket app. Asked for 200 readings a second, it sends about 250. Its gyroscope (ICM42605M) stops at
+  1,000°/s and its accelerometer at 8 g, so full power is 900°/s and faster swings are cut off.
+- The Pixel runs it too, at about 200 readings a second. Its gyroscope (LSM6DSM) also stops at 1,000°/s, and its
+  accelerometer at 16 g.
+- UDP from the Samsung works, with 11 readings lost in its first session, and from the Pixel.
+- Both phones lying still on 5 GHz: usual worst gap in a second 10 ms (Samsung) and 16 ms (Pixel), longest 69 ms. The Pixel
+  also has spells of a few seconds with 55 ms gaps, cause unknown.
 
 **Android**
 - Apps targeting Android 12 or later get at most 200 readings a second unless they declare
@@ -57,7 +68,11 @@ Recommended by the analysis, and not objected to:
 
 **Mac**
 - Some Mac owners report regular Wi-Fi delays linked to AirDrop.
-  ([source](https://discussions.apple.com/thread/254004510)) The 10-minute check will show whether this one has them.
+  ([source](https://discussions.apple.com/thread/254004510))
+- **This Mac has regular delays.** Measured on 26 December with the Samsung lying still: messages stopped for about 94 ms in
+  every second (longest 101 ms). Mac to router was equally bad (89 ms at worst) while phone to router was fine (8.5 ms at
+  worst), so the stall is on the Mac's side. **AirDrop's radio link (`awdl0`) causes it:** with it off, the usual worst gap in a second
+  fell from 94 ms to 9 ms (longest 62 ms in 37 seconds). macOS may turn it back on, so the game warns at startup.
 
 **Relay speed:** UDP to Node to a Chromium page and back took 0.63 ms typically and 1.02 ms at the 99th percentile
 (4,000 messages). That was in a Linux cloud container, not on the Mac.
@@ -81,17 +96,17 @@ Use TypeScript, Vite, Vitest and three.js, as Phantom Wheel does. One command, `
 
 ### Build order
 
-- [ ] **1. Messages and relay.** The Mac listens on TCP 8000 (page and app download) and UDP 8001 (phones).
+- [x] **1. Messages and relay.** The Mac listens on TCP 8000 (page and app download) and UDP 8001 (phones).
   - Pairing details in the QR code: the Mac's address, port and a random key. Ignore messages without the key.
   - Phone to Mac, one message per gyroscope reading: key, player, sequence number and the last 8 readings *(start)*.
     Each reading has its sensor time in nanoseconds (64-bit), rotation x/y/z and the latest acceleration x/y/z.
   - The Mac drops readings it already has, so a lost message costs nothing if a later one arrives.
   - Mac to phone: clock questions, and buzz commands sent 3 times with an ID so the phone buzzes once.
-- [ ] **2. Pretend phone.** Replays a recording or a made-up swing over UDP, with settable delay, jitter, loss,
+- [x] **2. Pretend phone.** Replays a recording or a made-up swing over UDP, with settable delay, jitter, loss,
   clock offset and drift. Everything below is tested with two of these before real phones.
-- [ ] **3. Clock matching.** About 10 times a second, the Mac asks each phone for its time and trusts the quickest
+- [x] **3. Clock matching.** About 10 times a second, the Mac asks each phone for its time and trusts the quickest
   round trips. Convert every sensor time to Mac time, and allow for slow drift. Match the page's clock to Node's the same way.
-- [ ] **4. Racket app.**
+- [x] **4. Racket app.**
   - Minimum Android level 29, target level 36.
   - Declare `HIGH_SAMPLING_RATE_SENSORS`, and ask both phones for exactly 5,000 µs (200 a second) so they are treated alike.
   - Use the uncorrected sensor `timestamp` from each reading, not the time it was received.
@@ -102,11 +117,11 @@ Use TypeScript, Vite, Vitest and three.js, as Phantom Wheel does. One command, `
   - Sign every build with one test key kept in this private repo. Otherwise a build from another machine won't install
     over the old one.
   - Commit the finished APK so the Mac can offer it at `/app`, with a QR code to install it. The Mac needs no Android tools.
-- [ ] **5. Swing detector** (details below), with tests.
-- [ ] **6. One-ball page.** Split screen, one ball per player, arriving on a steady beat. Hit sound, buzz and
+- [x] **5. Swing detector** (details below), with tests.
+- [x] **6. One-ball page.** Split screen, one ball per player, arriving on a steady beat. Hit sound, buzz and
   early/late/perfect feedback. Plain graphics are fine.
-- [ ] **7. Checks page.** Runs and saves every check in the table below, showing pass or fail against its target.
-- [ ] **8. Instructions.** README steps for installing, pairing and running each check at home.
+- [x] **7. Checks page.** Runs and saves every check in the table below, showing pass or fail against its target.
+- [x] **8. Instructions.** README steps for installing, pairing and running each check at home.
 
 ### Swing detector
 
@@ -117,9 +132,12 @@ Use TypeScript, Vite, Vitest and three.js, as Phantom Wheel does. One command, `
 3. **A forehand backswing turns the same way as a backhand swing.** Rotation alone can't tell them apart. The game
    must tell the detector which side the ball is coming to, and whether the player is left-handed. In step 1 the ball
    always comes to the forehand, with a key to switch sides.
-4. **Start:** forward rotation above 250°/s for 2 readings *(start)*. The player on screen starts swinging now.
-5. **Hit:** the moment of fastest rotation, which must pass 400°/s *(start)*. Confirm it once the speed has fallen for
-   2 or 3 readings, and estimate the peak between readings.
+4. **Start:** forward rotation above 220°/s for 2 readings. The player on screen starts swinging now.
+5. **Hit:** the moment of fastest rotation, which must pass 260°/s. Confirm it once the speed has fallen for
+   3 readings or below 85% of the peak *(start)*, and estimate the peak between readings. The phone must have turned at
+   least 20° *(start)*, so a knock doesn't count. Below 400°/s the speed must also fall by 6%, because gentle swings waver.
+   Tuned on 48 real swings on 26 December, kept in `recordings/` and replayed by `tests/recorded.test.ts`: the first
+   guesses (250 and 400) missed six gentle ones.
 6. **Re-arm:** after 250 ms and once below 150°/s *(start)*, so the follow-through and buzz don't count as another swing.
 7. **Power:** speed at the hit, on one scale for both phones. Full power is reached at or below 90% of the lower of
    the two phones' maximum ranges *(start)*. If one phone reads differently, correct that phone, never the player.
@@ -141,7 +159,8 @@ Use TypeScript, Vite, Vitest and three.js, as Phantom Wheel does. One command, `
 
 ### Checks at home
 
-All must pass before step 2. The targets are judgements, to adjust after the first session.
+All must pass before step 2. The targets are judgements, to adjust after the first session. For fair phones, "within" is
+counted as 19 swings in 20; the largest differences are shown too.
 
 | Check | How | Target |
 |---|---|---|
@@ -207,8 +226,10 @@ too slow for a swing.
 
 ## Still to find out
 
-- The Samsung's model and Android version.
-- Whether the Mac is an Air or a Pro, which decides its screen's refresh rate.
+- What causes the Pixel's spells of 55 ms gaps. Bluetooth and Wi-Fi scanning are the first things to test.
+- Whether the lower swing speed lets false swings in. The home check decides.
+- Whether the connection stays steady for 10 minutes, with both phones and `awdl0` off.
+- Whether to play on the Mac's own 120 Hz screen or the 60 Hz monitor. The Mac's own should feel quicker.
 - Whether a TV will be used. If so, use its game mode and set the screen delay.
 
 ## At home

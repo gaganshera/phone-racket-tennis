@@ -1,0 +1,150 @@
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { expect, test as base, type Page } from '@playwright/test';
+import { startServer, type Running } from '../server/server.ts';
+import type { Link } from '../web/link.ts';
+import type { Play } from '../web/play.ts';
+import { PretendPhone } from '../tools/pretend-phone.ts';
+
+declare global { interface Window { tennis: { link: Link; play: Play } } }
+type Game = Running & { folder: string; phone(player: 1 | 2, more?: object): PretendPhone };
+
+const test = base.extend<{ game: Game }>({
+  // Runs from dist, so build first: npm run build.
+  game: async ({}, use) => {
+    const folder = await mkdtemp(join(tmpdir(), 'racket-browser-')), phones: PretendPhone[] = [];
+    const running = await startServer({ root: resolve(import.meta.dirname, '..'), data: folder, webPort: 0, udpPort: 0, address: '127.0.0.1' });
+    await use({
+      ...running, folder,
+      phone(player, more = {}) { const made = new PretendPhone({ port: running.info.udpPort, key: running.key, player, ...more }).start(); phones.push(made); return made; },
+    });
+    for (const phone of phones) phone.stop();
+    await running.close();
+    await rm(folder, { recursive: true, force: true });
+  },
+});
+
+/** The next ball's arrival on this test's clock. Both run on one Mac, so wall time joins them. */
+async function nextBall(page: Page, player: 1 | 2, after: number): Promise<number> {
+  const wall = await page.waitForFunction(([who, from]) => {
+    const [arrival] = window.tennis.play.arrivals(who as 1 | 2);
+    return arrival !== undefined && arrival + performance.timeOrigin > from && arrival - performance.now() > 1050 ? arrival + performance.timeOrigin : null;
+  }, [player, after + performance.timeOrigin] as const, { polling: 10 });
+  return (await wall.jsonValue())! - performance.timeOrigin;
+}
+const half = (page: Page, player: 1 | 2) => page.locator(`.half[data-player="${player}"]`);
+
+test('pair, hit, miss, disconnect and reconnect', async ({ page, game }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
+  await page.goto(game.url);
+  await expect(page.locator('#pair .code svg').first()).toBeVisible();
+  const red = game.phone(1), blue = game.phone(2, { delay: 10, jitter: 20, loss: 0.1, clockAhead: -900, device: 77 });
+  await expect(page.locator('#connection')).toHaveText('Red connected · Blue connected');
+  await expect(page.locator('#pair .card[data-player="2"]')).toContainText('2000°/s');
+
+  await page.getByRole('button', { name: 'Play' }).click();
+  await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: 'Start' }).click();
+  let ball = await nextBall(page, 1, 0);
+  red.swingAt(ball);
+  blue.swingAt(ball - 80);
+  await expect(half(page, 1).locator('.verdict')).toHaveText('Perfect');
+  await expect(half(page, 2).locator('.verdict')).toHaveText('Early');
+  expect(red.buzzes).toHaveLength(1);
+
+  ball = await nextBall(page, 1, ball + 500);
+  blue.swingAt(ball + 80);
+  await expect(half(page, 2).locator('.verdict')).toHaveText('Late');
+  await expect(half(page, 1).locator('.verdict')).toHaveText('Miss');
+  await expect(half(page, 1).locator('.score')).toHaveText('1 of 2 hit, 1 perfect');
+
+  // Too slow to count as a hit, but recorded, so the detector can be tuned.
+  ball = await nextBall(page, 1, ball + 500);
+  red.swingAt(ball, { speed: 200, backswing: 80 });
+  await expect(half(page, 1).locator('.score')).toHaveText('1 of 3 hit, 1 perfect');
+
+  blue.stop();
+  await expect(page.locator('#connection')).toHaveText('Red connected · Blue not connected');
+  const again = game.phone(2, { device: 77 });
+  await expect(page.locator('#connection')).toHaveText('Red connected · Blue connected');
+  await page.waitForTimeout(1500);
+  ball = await nextBall(page, 2, ball + 500);
+  again.swingAt(ball);
+  await expect(half(page, 2).locator('.verdict')).toHaveText('Perfect');
+  await page.waitForTimeout(800);
+  const [file] = await readdir(join(game.folder, 'recordings'));
+  const lines = (await readFile(join(game.folder, 'recordings', file), 'utf8')).trim().split('\n').map((l) => JSON.parse(l));
+  // Each recording must hold its own swing: it starts 1.2 s before the hit, so the fastest moment is 1.2 s in.
+  for (const { motion } of lines) {
+    const fastest = motion.reduce((best: number[], r: number[]) => (Math.hypot(r[1], r[3]) > Math.hypot(best[1], best[3]) ? r : best));
+    expect(Math.abs(fastest[0] - motion[0][0] - 1200)).toBeLessThan(20);
+  }
+  expect(lines.map((l) => `${l.player} ${l.verdict}`).sort()).toEqual(['1 miss', '1 perfect', '2 early', '2 late', '2 perfect']);
+  expect(problems).toEqual([]);
+});
+
+async function openChecks(page: Page, game: Game) {
+  const red = game.phone(1), blue = game.phone(2);
+  await page.goto(`${game.url}?quick#checks`);
+  await expect(page.locator('#connection')).toHaveText('Red connected · Blue connected');
+  const check = (name: string) => page.locator(`[data-check="${name}"]`);
+  const saved = async (name: string) => {
+    await expect(check(name)).toContainText('Saved as');
+    const file = (await readdir(join(game.folder, 'results'))).find((f) => f.includes(name.toLowerCase().replaceAll(' ', '-')))!;
+    return JSON.parse(await readFile(join(game.folder, 'results', file), 'utf8'));
+  };
+  await page.waitForTimeout(1500);
+  return { red, blue, check, saved };
+}
+
+// Every result below is within its target, yet none may pass, because the phones are pretend.
+test('fair phones check', async ({ page, game }) => {
+  const { red, blue, check, saved } = await openChecks(page, game);
+
+  await check('Fair phones').getByRole('button', { name: 'Start' }).click();
+  const first = performance.now() + 1100;
+  for (let i = 0; i < 5; i++) for (const phone of [red, blue]) phone.swingAt(first + i * 1700, { speed: 700 + i * 100 });
+  await expect(check('Fair phones')).toContainText('5 of 5', { timeout: 15_000 });
+  expect(await saved('Fair phones')).toMatchObject({ passed: false, withinTarget: true, pretend: true, quick: true, pairs: 5 });
+});
+
+test('swings count check', async ({ page, game }) => {
+  const { blue, check, saved } = await openChecks(page, game);
+  await check('Swings count').getByRole('button', { name: 'Blue' }).click();
+  const beeps = performance.now() + 2000;
+  for (let i = 0; i < 5; i++) blue.swingAt(beeps + i * 2500 + 300);
+  await expect(check('Swings count')).toContainText('5 of 5', { timeout: 20_000 });
+  expect(await saved('Swings count')).toMatchObject({ passed: false, withinTarget: true, player: 2, detected: 5, extra: 0 });
+});
+
+test('delay check', async ({ page, game }) => {
+  const { red, check, saved } = await openChecks(page, game);
+  await check('Delay').getByRole('button', { name: 'Start' }).click();
+  red.play([0, 0, 40, -30, 0, 0].map((bump, i) => ({ t: i * 5, gx: 0, gy: 0, gz: 0, ax: 9.4, ay: 0, az: 2.8 + bump })));
+  await expect(page.locator('#flash')).toBeVisible();
+  await expect(check('Delay')).toContainText('1 knocks');
+  await check('Delay').getByLabel('Frames from knock').fill('12');
+  await check('Delay').getByRole('button', { name: 'Add' }).click();
+  await check('Delay').getByRole('button', { name: 'Finish' }).click();
+  const delay = await saved('Delay');
+  expect(delay).toMatchObject({ passed: false, filmed: [50] });
+  expect(delay.measured[0]).toBeLessThan(80);
+});
+
+test('no false swings check', async ({ page, game }) => {
+  const { check, saved } = await openChecks(page, game);
+  await check('No false swings').getByRole('button', { name: 'Start' }).click();
+  await expect(check('No false swings')).toContainText('Saved as', { timeout: 20_000 });
+  expect(await saved('No false swings')).toMatchObject({ passed: false, withinTarget: true, falseSwings: { 1: 0, 2: 0 } });
+});
+
+test('steady connection check, stopped early', async ({ page, game }) => {
+  const { check, saved } = await openChecks(page, game);
+  await check('Steady connection').getByRole('button', { name: 'Start' }).click();
+  await page.waitForTimeout(2000);
+  await check('Steady connection').getByRole('button', { name: 'Stop early' }).click();
+  expect(await saved('Steady connection')).toMatchObject({ passed: false, finished: false, disconnects: 0 });
+});
