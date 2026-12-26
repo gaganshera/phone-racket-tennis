@@ -1,7 +1,7 @@
 # phone-racket-tennis
 
 Two people play tennis on one Mac, each swinging an Android phone as the racket. See [PLAN.md](PLAN.md) for the whole
-plan. So far there is a practice wall for one player and a warm-up for two.
+plan. You can play a match against the computer or on two phones, or practise against a wall.
 
 ## Start the game
 
@@ -40,6 +40,19 @@ the game says so at startup if it is on. A network cable to the router should av
 
 Turn on Do Not Disturb on both phones, put on a wrist loop, and leave space between you.
 
+## Match
+
+Open **Match** and choose **Against the computer** (one phone, three levels) or **Two phones** (split screen). Press
+**Start match**, or the space bar to start, pause and go on.
+
+- Swing as the ring closes on the ball, for the serve too. A serve is an ordinary forehand swing. Letting the toss drop
+  costs nothing.
+- Your player runs by itself. Early sends the ball across the court, late down the line. A ball placed well enough can't
+  be reached.
+- Games go 15, 30, 40 with deuce. If both players are one game from winning, a tie-break to 5 decides.
+- If a phone disconnects, the match waits for it and plays the point again.
+- To play both sides alone, hold a phone in each hand and tick left-handed for the left one.
+
 ## Practice wall
 
 Open **Wall**, choose your phone and press **Start**. The wall sends every good ball back and your player runs to it, so
@@ -70,7 +83,7 @@ how the Wi-Fi did in `results/connection.jsonl`. Open **Checks** when something 
 | Swings count | Each person presses their colour and swings once at each beep, 100 times |
 | No false swings | Press Start. For 5 minutes, walk, wait and make backswings, without swinging forward. Keep a phone that makes backswings in the hand set on the Warm-up page. The check ends by itself |
 | Delay | Press Start and darken the room a little. Film the phone and the screen together in slow motion while knocking the phone on the table 20 times. Count the frames from each knock to its flash, type them in, and press Finish |
-| Fair phones | Strap both phones together, facing the same way. Set the same side and hand for both on the Warm-up page. Press Start and make 100 swings. If it offers to correct the Blue phone, accept and run it again |
+| Fair phones | Hold both phones together in one hand, facing the same way. Rubber bands help. Set the same side and hand for both on the Warm-up page. Press Start and make 20 swings, about 2 minutes. If it offers to correct the Blue phone, accept and run it again |
 | Steady connection | Press Start and play about with both phones for 10 minutes |
 | Feel | Play, swap phones, play again. Then both answer |
 

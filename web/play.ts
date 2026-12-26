@@ -22,7 +22,7 @@ interface Court {
 /** The one-ball test: a ball to each player on a steady beat. */
 export class Play {
   running = false;
-  /** False while the practice wall has the phones. */
+  /** False while the wall or a match has the phones. */
   active = true;
   /** What recordings of these swings are labelled with, such as a check's name. */
   during = 'play';

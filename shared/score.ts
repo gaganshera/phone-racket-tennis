@@ -50,11 +50,12 @@ export class Score {
   }
 
   /** What an umpire would say. The server's points come first. */
-  get call(): string {
+  get call(): string { return this.said(NAMES); }
+  said(names: Record<Player, string>): string {
     const { server } = this, a = this.points[server], b = this.points[other(server)];
-    if (this.tieBreak) return a === b ? `${a} all` : `${Math.max(a, b)}–${Math.min(a, b)} ${NAMES[a > b ? server : other(server)]}`;
+    if (this.tieBreak) return a === b ? `${a} all` : `${Math.max(a, b)}–${Math.min(a, b)} ${names[a > b ? server : other(server)]}`;
     if (a === 0 && b === 0) return '';
-    if (a >= 3 && b >= 3) return a === b ? 'Deuce' : `Advantage ${NAMES[a > b ? server : other(server)]}`;
+    if (a >= 3 && b >= 3) return a === b ? 'Deuce' : `Advantage ${names[a > b ? server : other(server)]}`;
     return a === b ? `${CALLS[a]} all` : `${CALLS[a]}–${CALLS[b]}`;
   }
 }

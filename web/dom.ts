@@ -16,4 +16,6 @@ export const find = <T extends Element = HTMLElement>(selector: string, within: 
   return found;
 };
 export const NAMES = { 1: 'Red', 2: 'Blue' } as const;
+/** How far off a swing was, in words. */
+export const offBy = (ms: number) => `${Math.round(Math.abs(ms))} ms ${ms < 0 ? 'early' : 'late'}`;
 export const milliseconds = (value: number | null) => (value === null || !Number.isFinite(value) ? '–' : `${value.toFixed(1)} ms`);

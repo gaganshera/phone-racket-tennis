@@ -16,7 +16,7 @@ export type MatchEvent =
   | { type: 'ready'; server: Player; second: boolean }
   | { type: 'coming'; player: Player; side: Side; arrival: number; serving: boolean }
   | { type: 'toss again'; server: Player }
-  | { type: 'swing starts' | 'swing stops'; player: Player }
+  | { type: 'swing starts'; player: Player }
   | { type: 'hit'; player: Player; at: number; power: number; verdict: Verdict; error: number }
   | { type: 'bounce'; at: number; spot: Spot; good: boolean }
   | { type: 'net'; at: number; spot: Spot }
@@ -58,6 +58,7 @@ export class Match {
     // The computer needs no screen.
     if (screenDelay !== undefined && !side.computer) side.judge.screenDelay = screenDelay;
   }
+  isLeftHanded(player: Player): boolean { return this.sides[player].leftHanded; }
   isComputer(player: Player): boolean { return this.sides[player].computer !== null; }
 
   /** Stops play, such as when a phone disconnects. The point is played again from its first serve. */

@@ -4,7 +4,8 @@ Two people play tennis on one Mac, each swinging an Android phone as the racket.
 only swing. Swings must feel immediate and be fair to both players.
 
 **Status, 27 December 2026:** step 1 is done. The owner played 42 balls, hit 34, and says hits land when the swing does.
-Step 2, the practice wall, is done too. This plan is a loose direction, not a strict spec: decide what is really needed.
+Step 2, the practice wall, is done too. Steps 3 to 5 are
+built and pass their tests, but nobody has played them yet. This plan is a loose direction, not a strict spec: decide what is really needed.
 
 ## Rules for whoever builds this
 
@@ -191,18 +192,23 @@ counted as 19 swings in 20; the largest differences are shown too.
 
 ## Step 3: two players
 
-- [ ] Both players hitting to each other on the split screen, aiming by timing.
-- [ ] Pause when a phone disconnects or its app leaves the front.
-- [ ] The fair phones check, with both phones held together for about 20 swings.
-- [ ] Automatic matches between two computer players, checking that neither side has an advantage.
+- [x] Both players hitting to each other on the split screen, aiming by timing (`shared/match.ts`).
+- [x] Pause when a phone disconnects or its app leaves the front.
+- [ ] The fair phones check, with both phones held together for 20 swings.
+- [x] Automatic matches between two computer players, checking that neither side has an advantage.
+- [ ] The owner has played both sides, with a phone in each hand.
 
 ## Step 4: matches
 
-- [ ] Serves and scoring, with short matches.
+- [x] Serves and scoring, with short matches (`shared/score.ts`). A serve is an ordinary forehand swing for now: a real
+  overhead one turns the phone differently and needs recordings first.
+- [ ] The owner has played a match.
 
 ## Step 5: computer opponent
 
-- [ ] A few difficulty levels, for playing alone.
+- [x] Easy, Medium and Hard, for playing alone (`shared/computer.ts`). Tuned so that a player with the owner's timing at
+  the wall wins about 96%, 44% and 22% of matches.
+- [ ] The owner has played each level.
 
 ## Step 6: looks and sound
 

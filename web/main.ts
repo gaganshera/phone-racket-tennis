@@ -2,19 +2,20 @@ import type { Info } from '../shared/link.ts';
 import { Checks } from './checks.ts';
 import { el, find, NAMES } from './dom.ts';
 import { Link } from './link.ts';
+import { MatchPage } from './match.ts';
 import { buildPairPage } from './pair.ts';
 import { Play } from './play.ts';
 import { Sound } from './sound.ts';
 import { Wall } from './wall.ts';
 
-const PAGES = ['pair', 'wall', 'play', 'checks'] as const;
+const PAGES = ['pair', 'match', 'wall', 'play', 'checks'] as const;
 type Page = (typeof PAGES)[number];
 
 const info = (await (await fetch('/api/info')).json()) as Info;
 const link = new Link(), sound = new Sound();
 buildPairPage(link, info);
 const play = new Play(link, sound);
-const checks = new Checks(link, sound, play), wall = new Wall(link, sound);
+const checks = new Checks(link, sound, play), wall = new Wall(link, sound), match = new MatchPage(link, sound);
 
 function show(page: Page): void {
   for (const name of PAGES) {
@@ -24,7 +25,8 @@ function show(page: Page): void {
   }
   if (page !== 'checks') checks.leave();
   wall.show(page === 'wall');
-  play.activate(page !== 'wall');
+  match.show(page === 'match');
+  play.activate(page !== 'wall' && page !== 'match');
   play.show(page === 'play');
   history.replaceState(null, '', `${location.search}#${page}`);
 }
@@ -40,4 +42,4 @@ const asked = location.hash.slice(1) as Page;
 show(PAGES.includes(asked) ? asked : 'pair');
 
 // For the browser test.
-Object.assign(window, { tennis: { link, play, wall } });
+Object.assign(window, { tennis: { link, play, wall, match } });

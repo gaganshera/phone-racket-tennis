@@ -27,7 +27,8 @@ export class Shadowed {
 export class Ring {
   private readonly material = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true });
   private readonly mesh = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.012, 8, 40), this.material);
-  constructor(scene: THREE.Scene) { scene.add(this.mesh); this.hide(); }
+  /** On a layer of its own, only cameras that look at that layer see it. */
+  constructor(scene: THREE.Scene, layer = 0) { this.mesh.layers.set(layer); scene.add(this.mesh); this.hide(); }
   hide(): void { this.mesh.visible = false; }
   /** `left` is the share of the closing still to come, 1 to 0. */
   show(x: number, y: number, z: number, left: number): void {
@@ -45,7 +46,8 @@ export function setCourt(scene: THREE.Scene): THREE.Group {
   scene.fog = new THREE.Fog(sky, 45, 110);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x5a7a5a, 1.9));
   const sun = new THREE.DirectionalLight(0xfff4dd, 2);
-  sun.position.set(6, 14, 8);
+  // Level with the net, so both ends are lit the same.
+  sun.position.set(6, 14, 0);
   const court = new THREE.Group();
   scene.add(sun, court);
   const flat = (width: number, depth: number, colour: number, x: number, y: number, z: number) => {
@@ -77,6 +79,7 @@ export class Person {
   private readonly legs: THREE.Object3D[] = [];
   private swungAt = -Infinity;
   private swungRight = true;
+  private overhead = false;
   private stride = 0;
   private last = { x: 0, z: 0, at: 0 };
 
@@ -107,17 +110,21 @@ export class Person {
   }
 
   /** `right`: the racket is on the player's right. */
-  startSwing(now: number, right: boolean): void { this.swungAt = now; this.swungRight = right; }
+  startSwing(now: number, right: boolean, overhead = false): void { this.swungAt = now; this.swungRight = right; this.overhead = overhead; }
   cancelSwing(): void { this.swungAt = -Infinity; }
 
-  update(now: number, x: number, z: number, right: boolean): void {
+  /** `serving`: waiting with the racket up, to hit a tossed ball. */
+  update(now: number, x: number, z: number, right: boolean, serving = false): void {
     // Drawn back on the ball's side, swept across the body, then brought back again.
     const since = now - this.swungAt, ready = -0.75, through = 3.2;
     const swept = 1 - (1 - Math.min(1, Math.max(0, since / 260))) ** 3, returned = Math.min(1, Math.max(0, (since - 480) / 300));
     const angle = ready + through * swept * (1 - returned * returned * (3 - 2 * returned));
     const side = since < 780 ? this.swungRight : right;
     this.arm.position.x = side ? 0.12 : -0.12;
-    this.arm.rotation.y = side ? angle : Math.PI - angle;
+    if (since < 780 ? this.overhead : serving) {
+      // Racket up and back, then over the head and forward.
+      this.arm.rotation.set(0.75 - (2.2 * (angle - ready)) / through, 0, side ? 1.35 : Math.PI - 1.35);
+    } else this.arm.rotation.set(0, side ? angle : Math.PI - angle, 0);
 
     const moved = Math.hypot(x - this.last.x, z - this.last.z), seconds = (now - this.last.at) / 1000;
     const pace = seconds > 0 && seconds < 0.2 ? Math.min(1, moved / seconds / 4) : 0;

@@ -6,6 +6,9 @@ export const settings = {
   setLeftHanded: (player: Player, left: boolean): void => localStorage.setItem(`left-handed-${player}`, left ? 'yes' : 'no'),
   screenDelay: (): number => Number(localStorage.getItem('screen-delay')) || 0,
   setScreenDelay: (ms: number): void => localStorage.setItem('screen-delay', String(ms)),
+  /** What was last chosen on the Match page. */
+  matchChoice: (name: string, otherwise: string): string => localStorage.getItem(`match-${name}`) ?? otherwise,
+  setMatchChoice: (name: string, value: string): void => localStorage.setItem(`match-${name}`, value),
   bestRally: (): number => Number(localStorage.getItem('best-rally')) || 0,
   setBestRally: (hits: number): void => localStorage.setItem('best-rally', String(hits)),
 };

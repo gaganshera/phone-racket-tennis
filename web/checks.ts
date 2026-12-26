@@ -182,8 +182,8 @@ export class Checks {
   }
 
   private fair(): void {
-    const { swings, milliseconds, power } = TARGETS.fair, asked = Math.round(swings * SHORTER);
-    const card = this.card('Fair phones', `Strap both phones together, facing the same way, and make ${swings} swings. Hold them so both long sides point along the racket.`,
+    const { swings, milliseconds, power } = TARGETS.fair, asked = QUICK ? 5 : swings;
+    const card = this.card('Fair phones', `Hold both phones together in one hand, facing the same way with their long sides along the racket. Rubber bands help. Make ${swings} swings.`,
       `hit times within ${milliseconds} ms and power within ${power * 100}%, for 19 swings in 20.`);
     this.button(card, 'Start', () => {
       const hits: Hit[] = [];

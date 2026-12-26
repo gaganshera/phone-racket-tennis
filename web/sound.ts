@@ -30,6 +30,11 @@ export class Sound {
   wall(): void { this.burst(420, 0.07, 0.35, 0); this.note(150, 70, 0.1, 0.35, 0); }
   /** A swing through empty air. */
   whoosh(pan: number): void { this.burst(700, 0.16, 0.16, pan); }
+  /** Two notes at the end of a point: rising for a point won, falling for one lost. */
+  point(won: boolean): void {
+    this.note(won ? 523 : 392, won ? 523 : 392, 0.16, 0.22, 0);
+    setTimeout(() => this.note(won ? 784 : 294, won ? 784 : 294, 0.3, 0.22, 0), 130);
+  }
   beep(high = false): void { this.note(high ? 1320 : 880, high ? 1320 : 880, 0.09, 0.4, 0); }
 
   private shape(length: number, loud: number, pan: number): { gain: GainNode; now: number } {

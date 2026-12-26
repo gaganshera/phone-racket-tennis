@@ -38,7 +38,7 @@ describe('checks', () => {
   });
   it('fair phones: a swing only one phone saw is reported and does not count', () => {
     const hits = beeps.flatMap((at) => [{ player: 1 as const, at, speed: 900 }, { player: 2 as const, at, speed: 900 }]);
-    expect(judgeFairness(hits.slice(1))).toMatchObject({ passed: false, numbers: { pairs: 99, alone: 1 } });
+    expect(judgeFairness(hits.slice(1), 100)).toMatchObject({ passed: false, numbers: { pairs: 99, alone: 1 } });
   });
   it('steady connection: fails on a long gap, a disconnect or a missing phone', () => {
     const phones = [{ player: 1, longGaps: 0, missing: 0 }, { player: 2, longGaps: 0, missing: 0 }] as PhoneView[];

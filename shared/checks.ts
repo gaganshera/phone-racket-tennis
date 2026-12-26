@@ -7,7 +7,7 @@ export const TARGETS = {
   swings: { asked: 100, detected: 98, every: 2500 },
   falseSwings: { minutes: 5, most: 1 },
   delay: { usual: 70, most: 100, films: 20 },
-  fair: { swings: 100, milliseconds: 10, power: 0.05, share: 0.95 },
+  fair: { swings: 20, milliseconds: 10, power: 0.05, share: 0.95 },
   steady: { minutes: 10, gap: 100 },
 } as const;
 
@@ -79,7 +79,7 @@ export function judgeFairness(hits: readonly FairHit[], asked: number = TARGETS.
       ['Steady difference, Blue against Red', `${ms(steadyTime)}, power ${percent(steadyPower)}`],
     ],
     numbers: { pairs: pairs.length, alone, time95, power95, steadyTime, steadyPower, timeDifferences: late, powerDifferences: stronger },
-    correction: pairs.length >= 20 && (Math.abs(steadyTime) > 1 || Math.abs(steadyPower) > 0.01) ? { milliseconds: -steadyTime, speed: 1 / (1 + steadyPower) } : null,
+    correction: pairs.length >= 15 && (Math.abs(steadyTime) > 1 || Math.abs(steadyPower) > 0.01) ? { milliseconds: -steadyTime, speed: 1 / (1 + steadyPower) } : null,
   };
 }
 

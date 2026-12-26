@@ -5,10 +5,11 @@ import { expect, test as base, type Page } from '@playwright/test';
 import { startServer, type Running } from '../server/server.ts';
 import type { Link } from '../web/link.ts';
 import type { Play } from '../web/play.ts';
+import type { MatchPage } from '../web/match.ts';
 import type { Wall } from '../web/wall.ts';
 import { PretendPhone } from '../tools/pretend-phone.ts';
 
-declare global { interface Window { tennis: { link: Link; play: Play; wall: Wall } } }
+declare global { interface Window { tennis: { link: Link; play: Play; wall: Wall; match: MatchPage } } }
 type Game = Running & { folder: string; phone(player: 1 | 2, more?: object): PretendPhone };
 
 const test = base.extend<{ game: Game }>({
@@ -122,6 +123,82 @@ test('practice wall: a rally on both sides, then a miss', async ({ page, game })
   await page.getByRole('button', { name: 'Warm-up' }).click();
   await page.waitForTimeout(200);
   expect(game.hub.settingsOf(2)).toEqual({ side: 'forehand', leftHanded: false });
+  expect(problems).toEqual([]);
+});
+
+/** The next ball either phone should hit, once it is after this moment. Times are this test's own. */
+async function nextShot(page: Page, after: number) {
+  const ball = await page.waitForFunction((from) => {
+    const { next } = window.tennis.match;
+    return next && next.arrival + performance.timeOrigin > from ? { ...next, arrival: next.arrival + performance.timeOrigin } : null;
+  }, after + performance.timeOrigin, { polling: 5 });
+  const found = (await ball.jsonValue())!;
+  return { ...found, arrival: found.arrival - performance.timeOrigin };
+}
+const chooseFor = async (page: Page, choices: Record<string, string>) => {
+  for (const [name, value] of Object.entries(choices)) await page.locator('#match').getByLabel(name, { exact: true }).selectOption(value);
+};
+
+test('match on two phones: rally, point, disconnect and go on', async ({ page, game }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  const phones = { 1: game.phone(1), 2: game.phone(2, { delay: 5, jitter: 10, loss: 0.05, device: 77 }) };
+  await page.goto(`${game.url}#match`);
+  await expect(page.locator('#connection')).toHaveText('Red connected · Blue connected');
+  await chooseFor(page, { Mode: 'two' });
+  await page.waitForTimeout(1500);
+  await page.locator('#match').getByRole('button', { name: 'Start match' }).click();
+  const who: number[] = [], points = (player: 1 | 2) => page.locator(`.scoreboard tr[data-player="${player}"] .points`);
+  let after = 0;
+  for (let n = 0; n < 6; n++) {
+    const { player, side, arrival } = await nextShot(page, after);
+    after = arrival + 200;
+    who.push(player);
+    phones[player].swingAt(arrival, { side, speed: 1100, backswing: 0 });
+  }
+  // Red serves, and they take turns. Then Red lets one go past.
+  expect(who).toEqual([1, 2, 1, 2, 1, 2]);
+  await expect(page.locator('.call .headline')).toHaveText('0–15');
+  await expect(page.locator('.call .reason')).toHaveText('Red missed after 6 hits');
+  await expect(points(2)).toHaveText('15');
+
+  phones[2].stop();
+  await expect(page.locator('.call .headline')).toHaveText('Blue\'s phone disconnected');
+  phones[2] = game.phone(2, { device: 77 });
+  await expect(page.locator('#match .player[data-player="1"] .detail')).toHaveText('Your serve', { timeout: 8000 });
+  await page.waitForTimeout(1200);
+  const serve = await nextShot(page, after);
+  expect(serve).toMatchObject({ player: 1, serving: true });
+  phones[1].swingAt(serve.arrival, { speed: 1100, backswing: 0 });
+  await expect(points(1)).toHaveText('15', { timeout: 8000 });
+  await expect(page.locator('.call .reason')).toHaveText('Ace');
+  await page.locator('#match').getByRole('button', { name: 'End match' }).click();
+  await expect(page.locator('#match').getByRole('button', { name: 'Start match' })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('match against the computer', async ({ page, game }) => {
+  const problems: string[] = [];
+  page.on('pageerror', (error) => problems.push(error.message));
+  const blue = game.phone(2);
+  await page.goto(`${game.url}#match`);
+  await expect(page.locator('#match').getByLabel('Phone')).toContainText('Pretend phone 2');
+  await chooseFor(page, { Mode: 'computer', Level: 'easy', Length: '2' });
+  await page.waitForTimeout(1500);
+  await page.locator('#match').getByRole('button', { name: 'Start match' }).click();
+  // Blue has the whole screen, serves first and never errs, so Easy soon does.
+  await expect(page.locator('#match .player[data-player="1"]')).toBeHidden();
+  await expect(page.locator('.scoreboard')).toContainText('Computer');
+  let after = 0, returned = 0;
+  while ((await page.locator('.scoreboard tr[data-player="2"] .points').textContent()) === '0' && returned < 14) {
+    const shot = await nextShot(page, after).catch(() => null);
+    if (!shot) break;
+    after = shot.arrival + 200;
+    if (!shot.serving) returned++;
+    blue.swingAt(shot.arrival, { side: shot.side, speed: 1300, backswing: 0 });
+    await page.waitForTimeout(1500);
+  }
+  await expect(page.locator('.scoreboard tr[data-player="2"] .points')).toHaveText('15', { timeout: 10_000 });
   expect(problems).toEqual([]);
 });
 
