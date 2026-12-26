@@ -213,8 +213,11 @@ counted as 19 swings in 20; the largest differences are shown too.
 
 ## Step 6: looks and sound
 
-- [ ] Music, crowd and more effects.
-- [ ] Final court, players and lighting. Reduce detail if split screen drops below the screen's refresh rate.
+- [x] Music, crowd, an umpire who calls the score, and hit effects.
+- [x] A golden-evening stadium by the sea (`web/look/`), sculpted players with real strokes, and a game menu. Sharpness drops
+  by itself if the Mac can't keep up. Measured on 27 December: 60 pictures a second without a miss, and
+  23 to 31 ms from a swing's peak to its picture.
+- [ ] The owner has seen it and likes it.
 
 ## Maybe: aiming by swing direction
 

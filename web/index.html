@@ -3,34 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Phone-racket tennis</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23d8f34a'/><path d='M5 8c7 4 7 12 0 16M27 8c-7 4-7 12 0 16' fill='none' stroke='white' stroke-width='2'/></svg>" />
+    <title>Phantom Open: phone-racket tennis</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23d9ee3f'/><path d='M5 8c7 4 7 12 0 16M27 8c-7 4-7 12 0 16' fill='none' stroke='white' stroke-width='2'/></svg>" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <header>
-      <h1>Phone-racket tennis</h1>
-      <nav aria-label="Pages">
-        <button data-page="pair" type="button">Pair</button>
-        <button data-page="match" type="button">Match</button>
-        <button data-page="wall" type="button">Wall</button>
-        <button data-page="play" type="button">Warm-up</button>
-        <button data-page="checks" type="button">Checks</button>
-      </nav>
-      <p id="connection" role="status"></p>
-    </header>
     <main>
-      <section id="pair" hidden></section>
-      <section id="match" hidden><canvas id="match-court"></canvas></section>
-      <section id="wall" hidden><canvas id="wall-court"></canvas></section>
+      <section id="menu" hidden></section>
+      <section id="pair" class="sheet" hidden></section>
+      <section id="match" hidden></section>
+      <section id="wall" hidden></section>
       <section id="play" hidden>
-        <canvas id="court"></canvas>
-        <div class="half" data-player="1"></div>
-        <div class="half" data-player="2"></div>
-        <div id="controls"></div>
+        <div class="halves"><div class="half" data-player="1"></div><div class="half" data-player="2"></div></div>
       </section>
-      <section id="checks" hidden></section>
+      <section id="checks" class="sheet" hidden></section>
     </main>
+    <button id="back" type="button" data-page="menu" hidden>Menu</button>
+    <p id="connection" role="status"></p>
+    <div id="loading"><strong>Phantom Open</strong><span>Opening the gates…</span></div>
     <div id="flash" hidden></div>
     <script type="module" src="./main.ts"></script>
   </body>

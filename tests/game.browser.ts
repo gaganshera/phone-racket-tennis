@@ -35,18 +35,19 @@ async function nextBall(page: Page, player: 1 | 2, after: number): Promise<numbe
   }, [player, after + performance.timeOrigin] as const, { polling: 10 });
   return (await wall.jsonValue())! - performance.timeOrigin;
 }
-const half = (page: Page, player: 1 | 2) => page.locator(`.half[data-player="${player}"]`);
+const half = (page: Page, player: 1 | 2) => page.locator(`#play .half[data-player="${player}"]`);
 
 test('pair, hit, miss, disconnect and reconnect', async ({ page, game }) => {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text()); });
-  await page.goto(game.url);
+  await page.goto(`${game.url}#pair`);
   await expect(page.locator('#pair .code svg').first()).toBeVisible();
   const red = game.phone(1), blue = game.phone(2, { delay: 10, jitter: 20, loss: 0.1, clockAhead: -900, device: 77 });
-  await expect(page.locator('#connection')).toHaveText('Red connected · Blue connected');
+  await expect(page.locator('#connection')).toHaveText(/Red connected.*Blue connected/);
   await expect(page.locator('#pair .card[data-player="2"]')).toContainText('2000°/s');
 
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Warm-up' }).click();
   await page.waitForTimeout(1500);
   await page.getByRole('button', { name: 'Start' }).click();
@@ -69,9 +70,9 @@ test('pair, hit, miss, disconnect and reconnect', async ({ page, game }) => {
   await expect(half(page, 1).locator('.score')).toHaveText('1 of 3 hit, 1 perfect');
 
   blue.stop();
-  await expect(page.locator('#connection')).toHaveText('Red connected · Blue not connected');
+  await expect(page.locator('#connection')).toHaveText(/Red connected.*Blue not connected/);
   const again = game.phone(2, { device: 77 });
-  await expect(page.locator('#connection')).toHaveText('Red connected · Blue connected');
+  await expect(page.locator('#connection')).toHaveText(/Red connected.*Blue connected/);
   await page.waitForTimeout(1500);
   ball = await nextBall(page, 2, ball + 500);
   again.swingAt(ball);
@@ -93,7 +94,7 @@ test('practice wall: a rally on both sides, then a miss', async ({ page, game })
   page.on('pageerror', (error) => problems.push(error.message));
   const blue = game.phone(2, { delay: 5, jitter: 10, loss: 0.05 });
   await page.goto(`${game.url}#wall`);
-  await expect(page.locator('#wall select')).toContainText('Pretend phone 2');
+  await expect(page.locator('#wall .setup')).toContainText('Blue: phone 2');
   await page.waitForTimeout(1500);
   await page.locator('#wall').getByRole('button', { name: 'Start' }).click();
   const sides: string[] = [];
@@ -120,6 +121,7 @@ test('practice wall: a rally on both sides, then a miss', async ({ page, game })
   expect(log).toMatchObject({ where: 'wall', pretend: true });
   expect(log.seconds).toBeGreaterThan(10);
   // The warm-up page gets its own side back.
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Warm-up' }).click();
   await page.waitForTimeout(200);
   expect(game.hub.settingsOf(2)).toEqual({ side: 'forehand', leftHanded: false });
@@ -135,17 +137,15 @@ async function nextShot(page: Page, after: number) {
   const found = (await ball.jsonValue())!;
   return { ...found, arrival: found.arrival - performance.timeOrigin };
 }
-const chooseFor = async (page: Page, choices: Record<string, string>) => {
-  for (const [name, value] of Object.entries(choices)) await page.locator('#match').getByLabel(name, { exact: true }).selectOption(value);
-};
+const chooseFor = async (page: Page, ...choices: string[]) => { for (const name of choices) await page.locator('#match').getByRole('radio', { name, exact: true }).check(); };
 
 test('match on two phones: rally, point, disconnect and go on', async ({ page, game }) => {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   const phones = { 1: game.phone(1), 2: game.phone(2, { delay: 5, jitter: 10, loss: 0.05, device: 77 }) };
   await page.goto(`${game.url}#match`);
-  await expect(page.locator('#connection')).toHaveText('Red connected · Blue connected');
-  await chooseFor(page, { Mode: 'two' });
+  await expect(page.locator('#connection')).toHaveText(/Red connected.*Blue connected/);
+  await chooseFor(page, 'Two phones');
   await page.waitForTimeout(1500);
   await page.locator('#match').getByRole('button', { name: 'Start match' }).click();
   const who: number[] = [], points = (player: 1 | 2) => page.locator(`.scoreboard tr[data-player="${player}"] .points`);
@@ -165,7 +165,7 @@ test('match on two phones: rally, point, disconnect and go on', async ({ page, g
   phones[2].stop();
   await expect(page.locator('.call .headline')).toHaveText('Blue\'s phone disconnected');
   phones[2] = game.phone(2, { device: 77 });
-  await expect(page.locator('#match .player[data-player="1"] .detail')).toHaveText('Your serve', { timeout: 8000 });
+  await expect(page.locator('#match .half[data-player="1"] .detail')).toHaveText('Your serve', { timeout: 8000 });
   await page.waitForTimeout(1200);
   const serve = await nextShot(page, after);
   expect(serve).toMatchObject({ player: 1, serving: true });
@@ -182,12 +182,12 @@ test('match against the computer', async ({ page, game }) => {
   page.on('pageerror', (error) => problems.push(error.message));
   const blue = game.phone(2);
   await page.goto(`${game.url}#match`);
-  await expect(page.locator('#match').getByLabel('Phone')).toContainText('Pretend phone 2');
-  await chooseFor(page, { Mode: 'computer', Level: 'easy', Length: '2' });
+  await expect(page.locator('#match .setup')).toContainText('Blue: phone 2');
+  await chooseFor(page, 'The computer', 'Easy', 'First to 2 games');
   await page.waitForTimeout(1500);
   await page.locator('#match').getByRole('button', { name: 'Start match' }).click();
   // Blue has the whole screen, serves first and never errs, so Easy soon does.
-  await expect(page.locator('#match .player[data-player="1"]')).toBeHidden();
+  await expect(page.locator('#match .half[data-player="1"]')).toBeHidden();
   await expect(page.locator('.scoreboard')).toContainText('Computer');
   let after = 0, returned = 0;
   while ((await page.locator('.scoreboard tr[data-player="2"] .points').textContent()) === '0' && returned < 14) {
@@ -205,7 +205,7 @@ test('match against the computer', async ({ page, game }) => {
 async function openChecks(page: Page, game: Game) {
   const red = game.phone(1), blue = game.phone(2);
   await page.goto(`${game.url}?quick#checks`);
-  await expect(page.locator('#connection')).toHaveText('Red connected · Blue connected');
+  await expect(page.locator('#connection')).toHaveText(/Red connected.*Blue connected/);
   const check = (name: string) => page.locator(`[data-check="${name}"]`);
   const saved = async (name: string) => {
     await expect(check(name)).toContainText('Saved as');

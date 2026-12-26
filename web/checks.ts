@@ -56,7 +56,7 @@ export class Checks {
   /** Starts a check that shows its progress and can be stopped. `end` gives its outcome. */
   private begin(card: Card, { need, end, progress, during }: { need: Player[]; end: () => Outcome & { extra?: Node | null }; progress: () => string; during?: string }): { onStop: (undo: () => void) => void; finish: () => void } | null {
     if (!this.connected(...need)) {
-      this.say(card, `Connect ${need.map((p) => NAMES[p]).join(' and ')} on the Pair page first.`);
+      this.say(card, `Connect ${need.map((p) => NAMES[p]).join(' and ')} from the menu first.`);
       return null;
     }
     this.run?.stop(false);

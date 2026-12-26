@@ -1,6 +1,6 @@
 # phone-racket-tennis
 
-Two people play tennis on one Mac, each swinging an Android phone as the racket. See [PLAN.md](PLAN.md) for the whole
+The game is called Phantom Open: tennis on a Mac, with an Android phone as the racket. See [PLAN.md](PLAN.md) for the whole
 plan. You can play a match against the computer or on two phones, or practise against a wall.
 
 ## Start the game
@@ -18,7 +18,7 @@ busy, the page moves to the next free port. The phones always use UDP port 8001.
 ## Set up each phone, once
 
 1. Put the phone on the same Wi-Fi as the Mac.
-2. On the Mac, open **Pair**. Scan the code at the bottom with the phone's camera and download the app.
+2. On the Mac, choose **Connect phones** in the menu. Scan the code at the bottom with the phone's camera and download the app.
 3. Open the download. If asked, allow installs from Chrome.
 4. Open **Tennis racket**, tap **Scan the code**, and scan the Red or the Blue code. The first scan may have to download
    Google's scanner. If it won't start, tap **Type the address** and type the line under the code.
@@ -42,20 +42,21 @@ Turn on Do Not Disturb on both phones, put on a wrist loop, and leave space betw
 
 ## Match
 
-Open **Match** and choose **Against the computer** (one phone, three levels) or **Two phones** (split screen). Press
+Choose **Play the computer** (one phone, three levels) or **Two players** (split screen) in the menu. Press
 **Start match**, or the space bar to start, pause and go on.
 
+- After each hit a small meter shows how early or late you were. The middle band is perfect.
 - Swing as the ring closes on the ball, for the serve too. A serve is an ordinary forehand swing. Letting the toss drop
   costs nothing.
 - Your player runs by itself. Early sends the ball across the court, late down the line. A ball placed well enough can't
   be reached.
 - Games go 15, 30, 40 with deuce. If both players are one game from winning, a tie-break to 5 decides.
 - If a phone disconnects, the match waits for it and plays the point again.
-- To play both sides alone, hold a phone in each hand and tick left-handed for the left one.
+- To play both sides alone, hold a phone in each hand and choose left-handed for the left one.
 
 ## Practice wall
 
-Open **Wall**, choose your phone and press **Start**. The wall sends every good ball back and your player runs to it, so
+Choose **Practice wall** and your phone, and press **Start**. The wall sends every good ball back and your player runs to it, so
 you only swing. A label says whether to hit a **Forehand** or a **Backhand**; swing as the ring closes on the ball.
 
 - Early goes across the court, late goes down the line. More than about 107 ms off goes wide.
@@ -89,6 +90,12 @@ how the Wi-Fi did in `results/connection.jsonl`. Open **Checks** when something 
 
 Keep the Checks page in front while a check runs. Pretend phones, quick mode and checks stopped early never count.
 
+## Looks and sound
+
+The stadium, players and sounds are all made by the game's own code in `web/look/` and `web/sound.ts`; there are no 3D
+model files. The golden evening comes from Phantom Wheel, and so do the two songs (CC0, see `web/public/music/CREDITS.md`).
+Music and the umpire's voice can be switched off in the menu. The picture gets less sharp by itself if the Mac can't keep up.
+
 ## For whoever builds this
 
 ```bash
@@ -98,5 +105,8 @@ npm run phone -- --player 2 --delay 20 --jitter 30 --loss 0.1   # a pretend phon
 npm run phone -- --player 1 --replay recordings/FILE.jsonl      # swings from a recording
 android/build-app.sh   # builds android/racket.apk; needs the Android SDK and Java 21
 ```
+
+`npx vite web` and then `/studio.html` shows the stadium from any angle and strokes as film strips, such as
+`/studio.html?strip=backhand&views=0,2.1,19,0,1.05,13,56`.
 
 Add `?quick` to the page's address to shorten the checks while working on them.

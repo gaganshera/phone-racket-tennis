@@ -2,11 +2,13 @@ import { aimOf, BallJudge, type Ball } from '../shared/judge.ts';
 import type { Hit } from '../shared/link.ts';
 import type { Player } from '../shared/messages.ts';
 import type { Side } from '../shared/swing.ts';
-import { BOUNCE_AT, SplitScreen } from './court.ts';
 import { el, find, NAMES } from './dom.ts';
+import { Half } from './hud.ts';
 import type { Link } from './link.ts';
+import { getArena } from './look/arena.ts';
 import { settings } from './settings.ts';
 import type { Sound } from './sound.ts';
+import { BOUNCE_AT, WarmView } from './views.ts';
 
 /** Milliseconds between balls, and how long each takes to arrive. Both first guesses. */
 const BEAT = 2600;
@@ -16,7 +18,7 @@ const PLAYERS: Player[] = [1, 2];
 interface Court {
   judge: BallJudge; ball: Ball | null; bounced: boolean; side: Side; leftHanded: boolean;
   balls: number; hits: number; perfect: number;
-  verdict: HTMLElement; detail: HTMLElement; score: HTMLElement;
+  half: Half; score: HTMLElement;
 }
 
 /** The one-ball test: a ball to each player on a steady beat. */
@@ -26,7 +28,7 @@ export class Play {
   active = true;
   /** What recordings of these swings are labelled with, such as a check's name. */
   during = 'play';
-  private readonly screen: SplitScreen;
+  private readonly view = new WarmView();
   private readonly courts: Record<Player, Court>;
   private nextArrival = 0;
   private ballId = 0;
@@ -38,21 +40,20 @@ export class Play {
   constructor(link: Link, sound: Sound) {
     this.link = link;
     this.sound = sound;
-    this.screen = new SplitScreen(find<HTMLCanvasElement>('#court'));
     const make = (player: Player): Court => {
-      const verdict = el('div', { class: 'verdict' }), detail = el('div', { class: 'detail' }), score = el('div', { class: 'score' });
-      find(`.half[data-player="${player}"]`).append(el('div', { class: 'who' }, NAMES[player]), verdict, detail, score);
+      const root = find(`#play .half[data-player="${player}"]`), score = el('div', { class: 'score' });
+      root.append(score);
       return {
         judge: new BallJudge(), ball: null, bounced: false, side: 'forehand', leftHanded: settings.leftHanded(player),
-        balls: 0, hits: 0, perfect: 0, verdict, detail, score,
+        balls: 0, hits: 0, perfect: 0, half: new Half(root), score,
       };
     };
     this.courts = { 1: make(1), 2: make(2) };
     this.startButton = el('button', { type: 'button', class: 'main', onclick: () => this.toggle() }, 'Start');
     this.buildControls();
     for (const player of PLAYERS) this.apply(player);
-    link.on('start', ({ player }) => this.screen.views[player].startSwing(performance.now()));
-    link.on('cancel', ({ player }) => this.screen.views[player].cancelSwing());
+    link.on('start', ({ player }) => { if (this.visible) getArena().startSwing(player, performance.now()); });
+    link.on('cancel', ({ player }) => { if (this.visible) getArena().cancelSwing(player); });
     link.on('hit', (hit) => { if (this.active) this.swing(hit); });
     link.on('phones', () => this.showScores());
     addEventListener('keydown', (event) => {
@@ -76,7 +77,13 @@ export class Play {
   show(visible: boolean): void {
     this.visible = visible;
     if (!visible && this.running) this.toggle();
-    if (visible) requestAnimationFrame(this.frame);
+    if (!visible) return;
+    const arena = getArena();
+    this.sound.crowd(true);
+    this.sound.music(null);
+    arena.dress('warm-up', PLAYERS);
+    arena.film('play', performance.now());
+    requestAnimationFrame(this.frame);
   }
 
   /** Arrival times still to come for a player, on the page's clock. The browser test reads these. */
@@ -94,7 +101,7 @@ export class Play {
       const court = this.courts[player];
       court.judge.clear();
       court.ball = null;
-      if (this.running) { court.balls = court.hits = court.perfect = 0; this.say(court, '', ''); }
+      if (this.running) { court.balls = court.hits = court.perfect = 0; court.half.say(''); }
     }
     this.showScores();
   }
@@ -116,7 +123,7 @@ export class Play {
         el('label', {}, left, `${NAMES[player]} is left-handed`),
       ];
     };
-    find('#controls').append(...forPlayer(1), this.startButton, el('label', {}, 'Screen delay', delay, 'ms'), ...forPlayer(2));
+    find('#play').append(el('div', { class: 'controls' }, ...forPlayer(1), this.startButton, el('label', {}, 'Screen delay', delay, 'ms'), ...forPlayer(2)));
   }
 
   private switchSide(player: Player): void {
@@ -128,7 +135,7 @@ export class Play {
   private apply(player: Player): void {
     const { side, leftHanded } = this.courts[player];
     this.link.send({ type: 'settings', player, side, leftHanded });
-    this.screen.views[player].setSide(side, leftHanded);
+    this.view.setSide(player, side, leftHanded);
     find(`#side-${player}`).textContent = `${NAMES[player]}: ${side} (${player === 1 ? 'Q' : 'P'})`;
   }
 
@@ -140,17 +147,16 @@ export class Play {
       const { verdict, error } = judged;
       this.link.send({ type: 'buzz', player, milliseconds: verdict === 'perfect' ? 45 : 30, strength: Math.round(120 + 135 * power) });
       if (this.visible) this.sound.hit(power, verdict === 'perfect', pan);
-      this.screen.views[player].hitBall(at, aimOf(error), power);
+      this.view.hitBall(player, at, aimOf(error), power, verdict === 'perfect', performance.now());
       court.ball = null;
       court.balls++;
       court.hits++;
       if (verdict === 'perfect') court.perfect++;
-      const off = Math.round(Math.abs(error));
-      this.say(court, verdict === 'perfect' ? 'Perfect' : verdict === 'early' ? 'Early' : 'Late', `${off} ms ${error < 0 ? 'early' : 'late'} · power ${Math.round(power * 100)}%`);
+      court.half.judged(verdict, error, power);
       this.showScores();
     } else if (this.visible) {
       this.sound.whoosh(pan);
-      if (!this.running) this.say(court, 'Swing', `${Math.round(speed)}°/s · power ${Math.round(power * 100)}%`);
+      if (!this.running) court.half.say('Swing', `${Math.round(speed)}°/s · power ${Math.round(power * 100)}%`);
     }
     const { side, leftHanded } = court;
     this.link.record({
@@ -169,7 +175,7 @@ export class Play {
       for (const ball of court.judge.missed(now)) {
         court.balls++;
         if (court.ball === ball) court.ball = null;
-        this.say(court, 'Miss', '');
+        court.half.say('Miss');
         const { side, leftHanded } = court;
         this.link.record({ player, swing: 0, at: ball.arrival, verdict: 'miss', error: null, power: 0, speed: 0, side, leftHanded, during: 'play' });
         this.showScores();
@@ -184,19 +190,17 @@ export class Play {
         court.bounced = true;
         this.sound.bounce(player === 1 ? -0.6 : 0.6);
       }
-      this.screen.views[player].update(now, court.ball ? { sinceLaunch: since, flightTime: FLIGHT } : null);
     }
     if (launch) this.nextArrival += BEAT;
-    this.screen.draw();
+    const coming = (player: Player) => { const { ball } = this.courts[player]; return ball && { arrival: ball.arrival, flight: FLIGHT }; };
+    this.view.draw(now, { 1: coming(1), 2: coming(2) });
     requestAnimationFrame(this.frame);
   };
-
-  private say(court: Court, verdict: string, detail: string): void { court.verdict.textContent = verdict; court.detail.textContent = detail; }
 
   private showScores(): void {
     for (const player of PLAYERS) {
       const { balls, hits, perfect, score } = this.courts[player];
-      score.textContent = this.link.phone(player)?.connected ? (balls ? `${hits} of ${balls} hit, ${perfect} perfect` : 'Phone ready') : 'No phone. Pair one on the Pair page.';
+      score.textContent = this.link.phone(player)?.connected ? (balls ? `${hits} of ${balls} hit, ${perfect} perfect` : 'Phone ready') : 'No phone. Pair one from the menu.';
     }
   }
 }
