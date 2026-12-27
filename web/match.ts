@@ -4,7 +4,7 @@ import { Match, type MatchEvent } from '../shared/match.ts';
 import type { Player } from '../shared/messages.ts';
 import { other } from '../shared/score.ts';
 import type { Coming } from '../shared/strokes.ts';
-import { aimNote, aimOfHit, AIMS } from './aiming.ts';
+import { AIM_LEARNED, aimNote, aimOfHit, AIMS } from './aiming.ts';
 import { el, find, NAMES } from './dom.ts';
 import { Choice, Half, pop } from './hud.ts';
 import type { Link } from './link.ts';
@@ -65,6 +65,7 @@ export class MatchPage {
     link.on('hit', (hit) => { if (this.visible && this.people.includes(hit.player)) this.swing(hit); });
     link.on('other way', ({ player, at }) => { this.halves[player].otherWayAt = at; });
     link.on('phones', () => this.checkPhones());
+    addEventListener(AIM_LEARNED, () => { if (this.visible && !this.match) this.arrange(); });
     addEventListener('keydown', (event) => {
       if (this.visible && event.key === ' ' && !event.repeat && !(event.target instanceof HTMLButtonElement)) { event.preventDefault(); this.toggle(); }
     });
@@ -114,7 +115,7 @@ export class MatchPage {
       if (this.visible && playing) this.askFor(player, 'forehand');
     }
     this.board.classList.toggle('middle', two);
-    this.lead.textContent = aimNote(this.link, this.people) || 'Swing as the ring closes on the ball, for the serve too.';
+    this.lead.textContent = `Swing as the ring closes on the ball, for the serve too.${aimNote(this.link, this.people)}`;
   }
 
   private toggle(): void {

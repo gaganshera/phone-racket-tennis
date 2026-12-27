@@ -1,10 +1,10 @@
-import { readAim, teach, type Lesson, type Taught } from '../shared/aim.ts';
+import { FAIR, readAim, shareRight, teach, type Lesson, type Taught } from '../shared/aim.ts';
 import { AimDrill, TARGET, type Task } from '../shared/drill.ts';
 import type { Hit } from '../shared/link.ts';
 import type { Player } from '../shared/messages.ts';
 import { turn } from '../shared/strokes.ts';
 import type { Side } from '../shared/swing.ts';
-import { learnAim } from './aiming.ts';
+import { learnAim, swingDecides } from './aiming.ts';
 import { el, find, NAMES } from './dom.ts';
 import { Choice, Half, pop } from './hud.ts';
 import type { Link } from './link.ts';
@@ -18,7 +18,7 @@ const QUICK = new URLSearchParams(location.search).has('quick');
 /** Balls for each side and each target: to learn from, then to test on. */
 const LESSONS = QUICK ? 3 : 10, TESTS = QUICK ? 1 : 5;
 /** From this share of test swings going the right way, aiming by swing is worth using. */
-const GOOD = 0.85, FAIR = 0.7;
+const GOOD = 0.85;
 const SIDES: Side[] = ['forehand', 'backhand'];
 
 /** Aim practice: the player aims at a target, and the game learns what their aimed swings look like. */
@@ -101,13 +101,14 @@ export class AimPage {
     this.result.hidden = !memory;
     if (memory) this.report(memory);
   }
-  private report({ proof, rounds }: AimMemory): void {
-    const right = proof.forehand.right + proof.backhand.right, of = proof.forehand.of + proof.backhand.of, share = of ? right / of : 0;
+  private report(memory: AimMemory): void {
+    const { proof, rounds } = memory;
+    const right = proof.forehand.right + proof.backhand.right, of = proof.forehand.of + proof.backhand.of, share = shareRight(proof);
     const verdict = share >= GOOD ? 'It can read your aim' : share >= FAIR ? 'It reads your aim most of the time' : 'It can\'t read your aim reliably';
     const advice = share >= GOOD ? 'Worth using in a match.' : share >= FAIR ? 'Playable, but some shots will go the wrong way.' : 'Aiming by timing will serve you better.';
     this.result.replaceChildren(el('h3', {}, verdict), el('p', {}, `Judging each swing without having learned from it, it was right for ${right} of ${of}: forehand ${Math.round((proof.forehand.right / proof.forehand.of) * 100)}%, backhand ${Math.round((proof.backhand.right / proof.backhand.of) * 100)}%. ${advice}${rounds > 1 ? ` Learned from ${rounds} rounds.` : ' Another round would teach it more.'}`),
       el('div', { class: 'aims' }, ...([['By timing', false], ['By swing', true]] as const).map(([text, on]) => {
-        const button = el('button', { type: 'button', class: settings.aimBySwing() === on ? 'main' : '' }, `Aim ${text.toLowerCase()}`);
+        const button = el('button', { type: 'button', class: swingDecides(memory) === on ? 'main' : '' }, `Aim ${text.toLowerCase()}`);
         button.onclick = () => { settings.setAimBySwing(on); this.showMemory(); };
         return button;
       })));

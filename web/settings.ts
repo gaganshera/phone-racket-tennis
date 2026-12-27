@@ -17,8 +17,10 @@ export const settings = {
   /** What was last chosen on the Match page. */
   matchChoice: (name: string, otherwise: string): string => localStorage.getItem(`match-${name}`) ?? otherwise,
   setMatchChoice: (name: string, value: string): void => localStorage.setItem(`match-${name}`, value),
-  /** How shots are aimed: by timing, or by the swing once it has been learned. */
-  aimBySwing: (): boolean => localStorage.getItem('aim-by') === 'swing',
+  /** How shots are aimed: by the swing once it has been learned, unless the player picks timing. */
+  aimBySwing: (): boolean => localStorage.getItem('aim-by') !== 'timing',
+  /** Whether the player picked aiming by swing themselves, rather than leaving it as it came. */
+  choseSwing: (): boolean => localStorage.getItem('aim-by') === 'swing',
   setAimBySwing: (on: boolean): void => localStorage.setItem('aim-by', on ? 'swing' : 'timing'),
   /** What aim practice learned. A phone is held its own way, and each hand swings differently. */
   aim: (device: number, leftHanded: boolean): AimMemory | null => JSON.parse(localStorage.getItem(`aim-${device}-${leftHanded ? 'left' : 'right'}`) ?? 'null') as AimMemory | null,

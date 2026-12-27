@@ -96,6 +96,9 @@ test('practice wall: a rally on both sides, then a miss', async ({ page, game })
   const blue = game.phone(2, { delay: 5, jitter: 10, loss: 0.05 });
   await page.goto(`${game.url}#wall`);
   await expect(page.locator('#wall .setup')).toContainText('Blue: phone 2');
+  // The swing decides unless told otherwise, but this phone has had no aim practice.
+  await expect(page.locator('#wall').getByRole('radio', { name: 'By swing' })).toBeChecked();
+  await expect(page.locator('#wall .setup')).toContainText('Blue aims by timing until you do aim practice');
   await page.waitForTimeout(1500);
   await page.locator('#wall').getByRole('button', { name: 'Start' }).click();
   const sides: string[] = [];
@@ -224,14 +227,14 @@ test('aim practice learns, proves itself, and steers a wall rally', async ({ pag
   }
   await expect(page.locator('#aim .result h3')).toHaveText('It can read your aim', { timeout: 10_000 });
   await expect(page.locator('#aim .result p')).toContainText('of 16: forehand');
-  await page.getByRole('button', { name: 'Aim by swing' }).click();
   const [file] = (await readdir(join(game.folder, 'results'))).filter((f) => f.includes('aim-practice'));
   expect(JSON.parse(await readFile(join(game.folder, 'results', file), 'utf8'))).toMatchObject({ pretend: true, quick: true, proof: { forehand: { right: 2, of: 2 } } });
 
-  // At the wall, timed perfectly, only the swing can send it left.
+  // At the wall, timed perfectly, only the swing can send it left. Nobody had to choose it.
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Practice wall' }).click();
   await expect(page.locator('#wall').getByRole('radio', { name: 'By swing' })).toBeChecked();
+  await expect(page.locator('#wall .setup')).not.toContainText('aims by timing');
   await page.locator('#wall').getByRole('button', { name: 'Start' }).click();
   const wall = await page.waitForFunction(() => { const { coming } = window.tennis.wall; return coming ? { side: coming.side, at: coming.arrival + performance.timeOrigin } : null; }, undefined, { polling: 5 });
   const { side, at } = (await wall.jsonValue())!;

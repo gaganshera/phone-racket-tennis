@@ -150,3 +150,11 @@ export function readAim(taught: Taught, shape: Shape, error: number): number {
   remember(taught.recent, shape.heading - aim * taught.lean);
   return aim;
 }
+
+/** From this share of swings read the right way, aiming by swing is good enough to use without being asked. */
+export const FAIR = 0.7;
+/** The share of practice swings read the right way, over both sides. */
+export function shareRight(proof: Record<Side, { right: number; of: number }>): number {
+  const of = proof.forehand.of + proof.backhand.of;
+  return of ? (proof.forehand.right + proof.backhand.right) / of : 0;
+}

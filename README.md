@@ -56,12 +56,13 @@ Choose **Play the computer** (one phone, three levels) or **Two players** (split
 
 ## Aiming
 
-Shots are aimed **by timing** unless you change it: early goes across the court, late down the line.
+Shots are aimed **by swing**: the ball goes left or right, the way you swing, and badly timed shots drift wide.
 
-You can also try aiming **by swing**, where the ball goes the way you swing. Choose **Aim practice** first: for about three
-minutes you hit towards a glowing target, the game learns what your aimed swings look like, and then it tests itself on new
-ones and tells you honestly how often it was right. Do it once for each phone and hand. Then switch **Aim** in a match or at
-the wall. With aim by swing, badly timed shots still drift wide.
+Do **Aim practice** first, once for each phone and hand. For about three minutes you hit towards a glowing target, the game
+learns what your aimed swings look like, and then it tests itself on new ones and tells you honestly how often it was right.
+
+Until then, or if it can't read your swings well enough, that phone aims **by timing**: early goes across the court, late
+down the line. To always aim by timing, switch **Aim** in a match or at the wall.
 
 ## Practice wall
 

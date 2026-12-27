@@ -2,7 +2,7 @@ import type { Hit } from '../shared/link.ts';
 import type { Player } from '../shared/messages.ts';
 import { turn } from '../shared/strokes.ts';
 import { WallRally, type Coming, type Fault } from '../shared/wall.ts';
-import { aimNote, aimOfHit, AIMS } from './aiming.ts';
+import { AIM_LEARNED, aimNote, aimOfHit, AIMS } from './aiming.ts';
 import { el, find, NAMES } from './dom.ts';
 import { Choice, Half, pop } from './hud.ts';
 import type { Link } from './link.ts';
@@ -53,6 +53,7 @@ export class Wall {
     link.on('hit', (hit) => { if (this.visible && hit.player === this.player) this.swing(hit); });
     link.on('other way', ({ player, at }) => { if (player === this.player) this.otherWayAt = at; });
     link.on('phones', () => this.checkPhones());
+    addEventListener(AIM_LEARNED, () => { if (this.visible && !this.running) this.tellAim(); });
     addEventListener('keydown', (event) => {
       if (this.visible && event.key === ' ' && !event.repeat && !(event.target instanceof HTMLButtonElement)) { event.preventDefault(); this.toggle(); }
     });
@@ -121,13 +122,15 @@ export class Wall {
   }
 
   private choose(player: Player): void {
-    if (this.running && player !== this.player) this.stop('Phone changed. Press Start to play.');
+    const stopped = this.running && player !== this.player;
+    if (stopped) this.stop('Phone changed. Press Start to play.');
     this.player = player;
     this.hand.value = settings.leftHanded(player) ? 'left' : 'right';
     this.hand.offer({ right: 'Right-handed', left: 'Left-handed' });
     this.rally.leftHanded = settings.leftHanded(player);
     if (this.visible) getArena().dress('wall', [player]);
     this.askFor('forehand');
+    if (this.visible && !this.running && !stopped) this.tellAim();
   }
 
   /** Tells the detector which way the next swing will turn. */
@@ -144,6 +147,7 @@ export class Wall {
       if (connected.length && !connected.some((p) => p.player === this.player) && !this.running) this.choose(connected[0].player);
       this.phones.value = String(this.player);
       this.phones.offer(Object.fromEntries(connected.map((p) => [String(p.player), `${NAMES[p.player]}: ${p.info.model.replace(/^\S+ (?=\S)/, '')}`])), 'None connected');
+      if (connected.length && !this.running) this.tellAim();
     }
     if (this.running && !connected.some((p) => p.player === this.player)) this.stop('The phone disconnected. Open the racket app, then press Start.');
   }
@@ -221,6 +225,6 @@ export class Wall {
     this.best.textContent = `Best ${Math.max(settings.bestRally(), hits)}`;
     if (hits && hits % 10 === 0) { getArena().stage.excite(0.8); this.sound.cheer(0.8); }
   }
-  private tellAim(): void { this.tell(aimNote(this.link, [this.player]) || 'Hit the ball as the ring closes on it. The wall sends every good one back.'); }
+  private tellAim(): void { this.tell(`Hit the ball as the ring closes on it. The wall sends every good one back.${aimNote(this.link, [this.player])}`); }
   private tell(text: string): void { this.note.textContent = text; }
 }

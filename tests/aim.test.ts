@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { readAim, selfCheck, ShapeReader, teach, type Lesson, type Shape } from '../shared/aim.ts';
+import { FAIR, readAim, selfCheck, ShapeReader, shareRight, teach, type Lesson, type Shape } from '../shared/aim.ts';
 import { AimDrill, type DrillEvent } from '../shared/drill.ts';
 import type { Reading } from '../shared/messages.ts';
 import { Match } from '../shared/match.ts';
@@ -75,6 +75,14 @@ describe('the owner\'s aimed swings', () => {
       expect(share('forehand', target)).toBeGreaterThan(0.72);
       expect(share('backhand', target)).toBeGreaterThan(0.9);
     }
+  });
+});
+
+describe('the share read the right way', () => {
+  it('counts both sides, and decides whether the swing is used by default', () => {
+    expect(shareRight({ forehand: { right: 54, of: 60 }, backhand: { right: 59, of: 60 } })).toBeGreaterThan(FAIR);
+    expect(shareRight({ forehand: { right: 5, of: 10 }, backhand: { right: 6, of: 10 } })).toBeLessThan(FAIR);
+    expect(shareRight({ forehand: { right: 0, of: 0 }, backhand: { right: 0, of: 0 } })).toBe(0);
   });
 });
 
