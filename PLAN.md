@@ -25,7 +25,7 @@ Settled by the owner:
 | Screen | Split screen, each half looking from behind its own player |
 | Step 1 | Measurements plus one ball to hit, with a hit sound and a phone buzz |
 | Power | One scale for both players: the same swing speed gives the same power. No practice swings |
-| Aiming | By timing first: early goes cross-court, late goes down the line. Swing direction may be tested later |
+| Aiming | By timing first: early goes cross-court, late goes down the line. By swing is a choice, after aim practice |
 
 Recommended by the analysis, and not objected to:
 
@@ -219,7 +219,7 @@ counted as 19 swings in 20; the largest differences are shown too.
   23 to 31 ms from a swing's peak to its picture.
 - [x] The owner has seen it: "Looks good now."
 
-## On trial: aiming by swing (branch `aim-by-swing`)
+## Aiming by swing
 
 - [x] Studied 252 recorded swings. None was aimed, yet the heading at the hit varies by 29 to 36 degrees, while the whole
   court is only about 11 degrees either way. So no fixed rule can work: the game learns each player's own aimed swings
@@ -228,8 +228,11 @@ counted as 19 swings in 20; the largest differences are shown too.
 - [x] The owner did two rounds on the Samsung: 39 of 40 test swings went the right way. A stricter test, with each of all 120
   swings hidden from the learning in turn, gives 90% of forehands and 98% of backhands. Made-up targets give 50%. Backhands
   are read from the racket's motion alone; forehands lean partly on timing, and those aimed left are the weakest.
-- [ ] The owner has played a match with it. **Keep it only if** it feels better than timing. Otherwise delete the branch;
-  `master` has never had it.
+- [x] The owner played a match with it on Easy, won 2-1, and called it really good. Kept, as a choice: timing stays the
+  default, because aiming by swing needs aim practice first, for each phone and hand.
+- [ ] Forehands are read less firmly than backhands: in that match 23 of 50 came out near the middle, against 3 of 23. The
+  recording can't say how many of those were meant to go wide.
+- [ ] It reads left or right, not an exact spot. Targets at more places in aim practice would show whether it could.
 
 ## What to reuse from Phantom Wheel
 
