@@ -1,0 +1,11 @@
+:root { font: 19px/1.45 'Saira Variable', 'Avenir Next', 'Segoe UI', system-ui, sans-serif; color: #fbf4e6; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+body { background: #17212b; transition: background .3s; }
+body.on[data-player="1"] { background: #c62828; }
+body.on[data-player="2"] { background: #1557b0; }
+main { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px; text-align: center; }
+h1 { margin: 0 0 14px; font-size: 44px; font-weight: 850; line-height: 1.05; letter-spacing: -.02em; }
+p { margin: 0 0 30px; max-width: 22em; white-space: pre-line; }
+button { font: inherit; font-size: 30px; font-weight: 800; padding: 20px 60px; border: 0; border-radius: 16px; background: #dcf03f; color: #10222a; }
+[hidden] { display: none; }

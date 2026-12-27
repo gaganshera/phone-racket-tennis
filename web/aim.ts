@@ -10,6 +10,7 @@ import { Choice, Half, pop } from './hud.ts';
 import type { Link } from './link.ts';
 import { getArena } from './look/arena.ts';
 import { settings, type AimMemory } from './settings.ts';
+import { RACKET, saveAimRound } from './store.ts';
 import type { Sound } from './sound.ts';
 import { drawIdle, drawWall } from './views.ts';
 
@@ -91,7 +92,7 @@ export class AimPage {
       this.phones.offer(Object.fromEntries(connected.map((p) => [String(p.player), `${NAMES[p.player]}: ${p.info.model.replace(/^\S+ (?=\S)/, '')}`])), 'None connected');
       if (!this.running) this.showMemory();
     }
-    if (this.running && !connected.some((p) => p.player === this.player)) { this.stop(); this.note.textContent = 'The phone disconnected, so the practice stopped. Open the racket app and start again.'; }
+    if (this.running && !connected.some((p) => p.player === this.player)) { this.stop(); this.note.textContent = `The phone disconnected, so the practice stopped. Open ${RACKET} and start again.`; }
   }
 
   /** Says how it went last time with this phone and hand. */
@@ -117,7 +118,7 @@ export class AimPage {
 
   private start(): void {
     this.sound.wake();
-    if (!this.link.phone(this.player)?.connected) { this.note.textContent = 'No phone is connected. Open the racket app, or pair a phone from the menu.'; return; }
+    if (!this.link.phone(this.player)?.connected) { this.note.textContent = `No phone is connected. Open ${RACKET}, or connect a phone from the menu.`; return; }
     this.drill = new AimDrill(LESSONS, TESTS);
     this.drill.leftHanded = settings.leftHanded(this.player);
     this.drill.judge.screenDelay = settings.screenDelay();
@@ -206,9 +207,9 @@ export class AimPage {
     const phone = this.link.phone(this.player)!, { proof, lessons } = this, { leftHanded } = this.drill;
     this.sound.cheer(1);
     this.stop();
-    const body = JSON.stringify({ check: 'Aim practice', date: new Date().toISOString(), quick: QUICK, pretend: phone.info.pretend === true, model: phone.info.model, device: phone.device, leftHanded, proof, lessons });
+    const round = { check: 'Aim practice', date: new Date().toISOString(), quick: QUICK, pretend: phone.info.pretend === true, model: phone.info.model, device: phone.device, leftHanded, proof, lessons };
     // Once it is saved, learn again from every round so far.
-    void fetch('/api/results', { method: 'POST', body }).then(() => learnAim(phone.device, leftHanded)).then(() => { if (this.visible && !this.running) this.showMemory(); })
+    void saveAimRound(round).then(() => learnAim(phone.device, leftHanded)).then(() => { if (this.visible && !this.running) this.showMemory(); })
       .catch(() => { this.note.textContent = 'This round could not be saved. Is the game still running?'; });
   }
   private announce(headline: string, reason: string): void { this.headline.textContent = headline; this.reason.textContent = reason; }

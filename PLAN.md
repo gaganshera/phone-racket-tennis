@@ -234,6 +234,16 @@ counted as 19 swings in 20; the largest differences are shown too.
   recording can't say how many of those were meant to go wide.
 - [ ] It reads left or right, not an exact spot. Targets at more places in aim practice would show whether it could.
 
+## Playing online (branch `online`)
+
+- [x] Netlify rather than GitHub Pages: phone and computer need a small meeting point to find each other, which Pages can't
+  run, and Pages would need a public repo on the free plan.
+- [x] The phone's browser as the racket (`web/online/racket.ts`), over a direct connection that behaves like UDP. The swing
+  code is shared with the local game (`shared/hub.ts`).
+- [x] The owner's recorded swings, cut down to what a browser reports, give the same hits. Tested with a pretend phone only.
+- [ ] Try it on the real phones. Not known yet: how even a real browser's readings are, and how late they come.
+- [ ] Try an iPhone. The page asks for motion access there, and iPhones can't buzz.
+
 ## What to reuse from Phantom Wheel
 
 Read at commit `be890ec`. Copy files in, and keep the credits for any sounds used (`public/sounds/CREDITS.md`, all CC0).

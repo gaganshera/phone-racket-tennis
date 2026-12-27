@@ -9,6 +9,7 @@ import type { Link } from './link.ts';
 import { getArena } from './look/arena.ts';
 import { whyMissed } from './missed.ts';
 import { settings } from './settings.ts';
+import { RACKET } from './store.ts';
 import type { Sound } from './sound.ts';
 import { drawWall } from './views.ts';
 
@@ -80,7 +81,7 @@ export class Wall {
   toggle(): void {
     this.sound.wake();
     if (this.running) return this.stop(`Last rally: ${this.rally.hits}. Best: ${settings.bestRally()}.`);
-    if (!this.link.phone(this.player)?.connected) return this.tell('No phone is connected. Open the racket app, or pair a phone from the menu.');
+    if (!this.link.phone(this.player)?.connected) return this.tell(`No phone is connected. Open ${RACKET}, or connect a phone from the menu.`);
     this.running = true;
     this.stage();
     this.link.send({ type: 'playing', player: this.player, on: true, where: 'wall' });
@@ -149,7 +150,7 @@ export class Wall {
       this.phones.offer(Object.fromEntries(connected.map((p) => [String(p.player), `${NAMES[p.player]}: ${p.info.model.replace(/^\S+ (?=\S)/, '')}`])), 'None connected');
       if (connected.length && !this.running) this.tellAim();
     }
-    if (this.running && !connected.some((p) => p.player === this.player)) this.stop('The phone disconnected. Open the racket app, then press Start.');
+    if (this.running && !connected.some((p) => p.player === this.player)) this.stop(`The phone disconnected. Open ${RACKET}, then press Start.`);
   }
 
   private swing(hit: Hit): void {

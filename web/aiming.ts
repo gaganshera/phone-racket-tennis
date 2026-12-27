@@ -1,10 +1,11 @@
-import { FAIR, readAim, selfCheck, shareRight, teach, type Lesson } from '../shared/aim.ts';
+import { FAIR, readAim, selfCheck, shareRight, teach } from '../shared/aim.ts';
 import type { Hit } from '../shared/link.ts';
 import type { Player } from '../shared/messages.ts';
 import type { Side } from '../shared/swing.ts';
 import { NAMES } from './dom.ts';
 import type { Link } from './link.ts';
 import { settings, type AimMemory } from './settings.ts';
+import { aimRounds } from './store.ts';
 
 /** Sent to the page when a phone's aim has been learned, since that takes a moment after it connects. */
 export const AIM_LEARNED = 'aim learned';
@@ -18,7 +19,7 @@ export function memoryOf(link: Link, player: Player): AimMemory | null {
 const SIDES = ['forehand', 'backhand'] as const;
 /** Learns afresh from every practice round done with this phone and hand. Null if there are none. */
 export async function learnAim(device: number, leftHanded: boolean): Promise<AimMemory | null> {
-  const rounds = (await (await fetch(`/api/aim?device=${device}&left=${leftHanded}`)).json()) as Lesson[][];
+  const rounds = await aimRounds(device, leftHanded);
   if (!rounds.length) return null;
   const of = (side: Side) => rounds.map((round) => round.filter((l) => l.side === side));
   const memory: AimMemory = {

@@ -5,27 +5,39 @@ import type { Player } from '../shared/messages.ts';
 type Kinds = { [M in ToPage as M['type']]: M };
 type Listener<K extends keyof Kinds> = (message: Kinds[K]) => void;
 
-/** The page's connection to the Node program. Every time it hands out is on the page's own clock. */
-export class Link {
+/** What the page hears from the phones, and tells them. Every time it hands out is on the page's own clock. */
+export abstract class Link {
   phones: PhoneView[] = [];
   connected = false;
-  private socket: WebSocket | null = null;
-  private clock = new ClockMatcher();
-  private asked = new Map<number, number>();
-  private nextId = 1;
   private readonly listeners: { [K in keyof Kinds]?: Set<Listener<K>> } = {};
-  /** Sent again after a reconnect, since a restarted game forgets them. */
-  private readonly settings = new Map<Player, ToServer>();
-
-  constructor() {
-    this.open();
-    setInterval(() => this.askClock(), 100);
-  }
 
   on<K extends keyof Kinds>(type: K, listener: Listener<K>): () => void {
     const set = (this.listeners[type] ??= new Set() as never) as Set<Listener<K>>;
     set.add(listener);
     return () => set.delete(listener);
+  }
+  protected tell(message: ToPage): void { for (const listener of this.listeners[message.type] ?? []) (listener as (m: ToPage) => void)(message); }
+
+  phone(player: Player): PhoneView | undefined { return this.phones.find((p) => p.player === player); }
+
+  abstract send(message: ToServer): void;
+  /** Keeps a swing or a miss for later study. `at` is on the page's clock. */
+  abstract record(result: SwingResult): void;
+}
+
+/** The connection to the Node program on this Mac. */
+export class MacLink extends Link {
+  private socket: WebSocket | null = null;
+  private clock = new ClockMatcher();
+  private asked = new Map<number, number>();
+  private nextId = 1;
+  /** Sent again after a reconnect, since a restarted game forgets them. */
+  private readonly settings = new Map<Player, ToServer>();
+
+  constructor() {
+    super();
+    this.open();
+    setInterval(() => this.askClock(), 100);
   }
 
   send(message: ToServer): void {
@@ -35,8 +47,6 @@ export class Link {
 
   /** Sends a swing or a miss to be recorded. `at` is on the page's clock; the Node program needs its own. */
   record(result: SwingResult): void { this.send({ type: 'result', result: { ...result, at: this.clock.toTheirs(result.at) } }); }
-
-  phone(player: Player): PhoneView | undefined { return this.phones.find((p) => p.player === player); }
 
   private open(): void {
     const socket = new WebSocket(`ws://${location.host}/link?page=${import.meta.url.split('/').pop()}`);
@@ -80,6 +90,6 @@ export class Link {
       message.at = this.clock.toOurs(message.at);
       if ('heardAt' in message) message.heardAt = this.clock.toOurs(message.heardAt);
     }
-    for (const listener of this.listeners[message.type] ?? []) (listener as (m: ToPage) => void)(message);
+    this.tell(message);
   }
 }

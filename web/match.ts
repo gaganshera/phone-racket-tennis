@@ -11,6 +11,7 @@ import type { Link } from './link.ts';
 import { getArena } from './look/arena.ts';
 import { whyMissed } from './missed.ts';
 import { settings } from './settings.ts';
+import { RACKET } from './store.ts';
 import { spoken, type Sound } from './sound.ts';
 import { drawIdle, drawMatch } from './views.ts';
 
@@ -130,7 +131,7 @@ export class MatchPage {
   private begin(): void {
     this.arrange();
     const missing = this.people.find((p) => !this.link.phone(p)?.connected);
-    if (missing) { this.lead.textContent = `${NAMES[missing]}'s phone isn't connected. Open the racket app on it, or pair it from the menu.`; return; }
+    if (missing) { this.lead.textContent = `${NAMES[missing]}'s phone isn't connected. Open ${RACKET} on it, or connect it from the menu.`; return; }
     const computer = this.mode.value === 'two' ? {} : { [other(this.people[0])]: LEVELS[this.level.value] };
     this.match = new Match({ gamesToWin: Number(this.length.value), firstServer: this.people[0], computer });
     for (const player of this.people) {
@@ -196,7 +197,7 @@ export class MatchPage {
     }
     if (!this.match) return;
     const missing = this.people.find((p) => !connected.some((c) => c.player === p)) ?? null;
-    if (missing && missing !== this.waitingFor) this.pause(`${NAMES[missing]}'s phone disconnected`, 'The match goes on when it is back. Open the racket app on it.');
+    if (missing && missing !== this.waitingFor) this.pause(`${NAMES[missing]}'s phone disconnected`, `The match goes on when it is back. Open ${RACKET} on it.`);
     if (!missing && this.waitingFor && !this.stoppedByHand) { this.announce('Welcome back', 'The point is played again.'); this.resumeAt = performance.now() + SETTLE; }
     this.waitingFor = missing;
   }

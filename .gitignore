@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-online/
+.netlify/
 test-results/
 playwright-report/
 .pairing.json

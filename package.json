@@ -8,11 +8,13 @@
     "phone": "tsx tools/pretend-phone.ts",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
+    "build:online": "vite build --mode online",
     "test": "vitest run",
     "test:browser": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/saira": "^5.3.1",
+    "@netlify/blobs": "^11.1.15",
     "qrcode": "^1.5.4",
     "three": "^0.188.0",
     "tsx": "^4.23.16",
@@ -20,6 +22,7 @@
     "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@netlify/functions": "^7.1.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^22.20.8",
     "@types/qrcode": "^1.5.6",

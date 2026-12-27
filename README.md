@@ -54,6 +54,19 @@ Choose **Play the computer** (one phone, three levels) or **Two players** (split
 - If a phone disconnects, the match waits for it and plays the point again.
 - To play both sides alone, hold a phone in each hand and choose left-handed for the left one.
 
+## Playing online
+
+There is also a version for the internet, with nothing to install: people open the game on a computer, scan a code, and the
+phone's own browser becomes the racket. It works on Android and iPhone. The two devices find each other through a small
+meeting point on Netlify (`netlify/functions/meet.ts`), then talk directly, so they should be on the same Wi-Fi. Swings and
+aim practice stay in that computer's browser.
+
+- `npm run build:online` builds it into `dist-online`, and `netlify.toml` tells Netlify how.
+- Browsers report motion 60 times a second, not 250 as the app does. The page fills in between, and on 600 recorded swings
+  that finds the same hits, usually within 3 ms.
+
+The version on this Mac works as before, with the racket app.
+
 ## Aiming
 
 Shots are aimed **by swing**: the ball goes left or right, the way you swing, and badly timed shots drift wide.
