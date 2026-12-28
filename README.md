@@ -3,6 +3,16 @@
 The game is called Phantom Open: tennis on a Mac, with an Android phone as the racket. See [PLAN.md](PLAN.md) for the whole
 plan. You can play a match against the computer or on two phones, or practise against a wall.
 
+## Play now in the browser
+
+**https://phantom-open.netlify.app**
+
+Open it on a computer, choose **Connect your phone**, scan the code with an Android phone or iPhone on the same Wi-Fi, and tap
+**Start** on the phone. There is nothing to install. Take the phone off mute to feel the hits.
+
+That version is on the [`online` branch](https://github.com/gaganshera/phone-racket-tennis/tree/online). The rest of this page
+is about the version with the Android app, which runs on your own Mac and is a little quicker.
+
 ## Start the game
 
 You need Node 22 and Google Chrome.
