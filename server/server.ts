@@ -11,7 +11,7 @@ import { powerOf } from '../shared/swing.ts';
 import { PhoneHub, type Correction } from './phones.ts';
 
 const PLAYERS: Player[] = [1, 2];
-const TYPES: Record<string, string> = {
+export const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.mp3': 'audio/mpeg', '.woff2': 'font/woff2', '.json': 'application/json',
 };
@@ -30,7 +30,7 @@ export interface Options { root: string; data?: string; webPort?: number; udpPor
 export interface Running { hub: PhoneHub; info: Info; key: string; url: string; close(): Promise<void> }
 
 /** This Mac's address on the home network. Wi-Fi (en0) first. */
-function homeAddress(): string {
+export function homeAddress(): string {
   const found = Object.entries(networkInterfaces())
     .flatMap(([name, list]) => (list ?? []).filter((a) => a.family === 'IPv4' && !a.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(a.address)).map((a) => ({ name, address: a.address })));
   return (found.find((a) => a.name === 'en0') ?? found.find((a) => a.name.startsWith('en')) ?? found[0])?.address ?? '127.0.0.1';

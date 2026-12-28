@@ -5,6 +5,7 @@ dist-online/
 test-results/
 playwright-report/
 .pairing.json
+.certificate.json
 .DS_Store
 android/.gradle/
 android/build/

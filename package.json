@@ -4,6 +4,8 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "preonline": "node tools/ready.mjs",
+    "online": "vite build --mode online --logLevel warn && tsx server/online.ts",
     "start": "vite build --logLevel warn && tsx server/main.ts",
     "phone": "tsx tools/pretend-phone.ts",
     "typecheck": "tsc --noEmit",
@@ -16,6 +18,7 @@
     "@fontsource-variable/saira": "^5.3.1",
     "@netlify/blobs": "^11.1.15",
     "qrcode": "^1.5.4",
+    "selfsigned": "^5.5.0",
     "three": "^0.188.0",
     "tsx": "^4.23.16",
     "vite": "^8.4.6",

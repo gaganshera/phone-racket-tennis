@@ -247,7 +247,8 @@ counted as 19 swings in 20; the largest differences are shown too.
   mute, so Chrome didn't buzz.
 - [x] Version 2 (tag `online-v2`): hits are judged by when the phone measured them. Guessing the hit before the fastest
   moment was tried on the recordings: 3 ms sooner, but three times as many badly timed hits, so it was left out.
-- [ ] The owner plays version 2, with the phone off mute.
+- [x] The owner played version 2 with the phone off mute, and it felt better than version 1.
+- [x] `npm run online` plays it straight after cloning, with nothing on the internet.
 - [ ] Try the Pixel.
 - [ ] Try an iPhone. The page asks for motion access there, and iPhones can't buzz.
 

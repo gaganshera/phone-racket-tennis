@@ -44,7 +44,11 @@ export class OnlineLink extends Link {
   }
 
   /** What a phone opens to become this player's racket. The part after # never leaves the two devices. */
-  racket(player: Player): string { return `${location.origin}/racket.html#${this.room}.${this.key}.${player}`; }
+  racket(player: Player): string {
+    // Played from a computer at home, the game is at localhost, and phones have an address of their own.
+    const phones = document.querySelector<HTMLMetaElement>('meta[name=phones]')?.content;
+    return new URL(`racket.html#${this.room}.${this.key}.${player}`, phones ?? location.href).href;
+  }
 
   send(message: ToServer): void {
     const { hub } = this;

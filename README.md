@@ -3,7 +3,26 @@
 The game is called Phantom Open: tennis on a Mac, with an Android phone as the racket. See [PLAN.md](PLAN.md) for the whole
 plan. You can play a match against the computer or on two phones, or practise against a wall.
 
-## Start the game
+## Play in the browser, with nothing on the phone
+
+You need [Node](https://nodejs.org) 22.12 or newer, a computer, and an Android phone or iPhone on the same Wi-Fi.
+
+```bash
+git clone -b online https://github.com/gaganshera/phone-racket-tennis.git
+cd phone-racket-tennis
+npm run online
+```
+
+The first time, it also installs what it needs. The game opens in your browser. Choose **Connect your phone**, scan the code
+with the phone's camera, and tap **Start** on the phone.
+
+The phone first says the connection isn't private, because your computer made its own certificate. Tap **Advanced**, then
+**Proceed**. If your computer asks whether to allow incoming connections for Node, choose Allow. Take the phone off mute to
+feel the hits.
+
+The rest of this page is about the version with the Android app, which is a little quicker, unless it says otherwise.
+
+## Start the game with the Android app
 
 You need Node 22 and Google Chrome.
 
@@ -61,6 +80,7 @@ phone's own browser becomes the racket. It works on Android and iPhone. The two 
 meeting point on Netlify (`netlify/functions/meet.ts`), then talk directly, so they should be on the same Wi-Fi. Swings and
 aim practice stay in that computer's browser.
 
+- `npm run online` plays it from this computer (`server/online.ts`), without the internet version.
 - `npm run build:online` builds it into `dist-online`, and `netlify.toml` tells Netlify how.
 - Browsers report motion 60 times a second, not 250 as the app does. The page fills in between, and on 600 recorded swings
   that finds the same hits, usually within 3 ms.
