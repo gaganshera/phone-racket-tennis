@@ -241,7 +241,14 @@ counted as 19 swings in 20; the largest differences are shown too.
 - [x] The phone's browser as the racket (`web/online/racket.ts`), over a direct connection that behaves like UDP. The swing
   code is shared with the local game (`shared/hub.ts`).
 - [x] The owner's recorded swings, cut down to what a browser reports, give the same hits. Tested with a pretend phone only.
-- [ ] Try it on the real phones. Not known yet: how even a real browser's readings are, and how late they come.
+- [x] Version 1 (tag `online-v1`) on the owner's Samsung: "almost as good as the app, but still there is a bit of lag".
+- [x] Where the lag is, measured on that Samsung: a reading is usually 6 ms old when the page gets it, then 5 ms over Wi-Fi.
+  With only 60 readings a second, a hit is noticed about 28 ms after it happens, against 15 in the app. The phone was on
+  mute, so Chrome didn't buzz.
+- [x] Version 2 (tag `online-v2`): hits are judged by when the phone measured them. Guessing the hit before the fastest
+  moment was tried on the recordings: 3 ms sooner, but three times as many badly timed hits, so it was left out.
+- [ ] The owner plays version 2, with the phone off mute.
+- [ ] Try the Pixel.
 - [ ] Try an iPhone. The page asks for motion access there, and iPhones can't buzz.
 
 ## What to reuse from Phantom Wheel

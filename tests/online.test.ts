@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MotionReader, type BrowserMotion } from '../shared/browser-motion.ts';
+import { MeasuredAt, MotionReader, type BrowserMotion } from '../shared/browser-motion.ts';
 import { meet, type MeetStore } from '../shared/meet.ts';
 import type { Reading } from '../shared/messages.ts';
 import { SwingDetector, type Side } from '../shared/swing.ts';
@@ -66,6 +66,29 @@ describe('a phone\'s browser as the racket', () => {
   };
   it('never doubts the right order of axes', () => { expect([session(true, false), session(true, true)]).toEqual([1, 1]); });
   it('works out the order of axes by itself if a browser follows the standard', () => { expect([session(false, false, 200), session(false, true, 200)]).toEqual([1, 1]); });
+});
+
+describe('when a reading was measured', () => {
+  /** The phone measures every so often. The page looks 60 times a second, and has slept less than the phone. */
+  const worst = (every: number, asleep: number): number => {
+    const random = randomFrom(4), measured = new MeasuredAt(), off: number[] = [];
+    for (let now = 5000; now < 25_000; now += 1000 / 60 + random() - 0.5) {
+      const real = Math.floor((now - 1 - random()) / every) * every, t = measured.at(Math.round(real + asleep), now);
+      if (now > 7000) off.push(Math.abs(t - real));
+    }
+    return Math.max(...off);
+  };
+  it('is right within 2 ms, however often the phone measures or slept', () => {
+    for (const every of [5, 8, 10, 20]) for (const asleep of [0, 464_082_000]) expect(worst(every, asleep)).toBeLessThan(2);
+  });
+  it('is not fooled by one late reading, and follows a clock that jumps', () => {
+    const measured = new MeasuredAt();
+    for (let t = 0; t < 1000; t += 16) measured.at(t, t + 1);
+    expect(measured.at(1000, 1400)).toBe(1000);
+    let last = 0;
+    for (let t = 1016; t < 2000; t += 16) last = measured.at(t, t + 5001) - (t + 5000);
+    expect(last).toBe(0);
+  });
 });
 
 describe('the meeting point', () => {

@@ -92,6 +92,27 @@ export class MotionReader {
   }
 }
 
+/** The least time between the phone measuring something and the page hearing of it, in milliseconds. */
+const QUICKEST = 1;
+/** Readings this much older than usual, for this many in a row, mean the two clocks moved apart. */
+const MOVED = 100, MOVED_READINGS = 30;
+
+/**
+ * Turns the time a sensor says it measured something into the page's time. Android's sensors count the time the phone was
+ * asleep and pages don't, so the two can be days apart. The quickest reading so far shows by how much.
+ */
+export class MeasuredAt {
+  private apart = Infinity;
+  private old = 0;
+
+  at(measured: number, now: number): number {
+    const apart = now - measured - QUICKEST;
+    this.old = apart > this.apart + MOVED ? this.old + 1 : 0;
+    if (apart < this.apart || this.old >= MOVED_READINGS) { this.apart = apart; this.old = 0; }
+    return measured + this.apart;
+  }
+}
+
 type Vector = [number, number, number];
 /** Something fixed in the world, as the phone sees it after turning. */
 function turned([x, y, z]: Vector, [wx, wy, wz]: Vector, seconds: number): Vector {

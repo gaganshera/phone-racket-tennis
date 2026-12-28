@@ -64,6 +64,9 @@ aim practice stay in that computer's browser.
 - `npm run build:online` builds it into `dist-online`, and `netlify.toml` tells Netlify how.
 - Browsers report motion 60 times a second, not 250 as the app does. The page fills in between, and on 600 recorded swings
   that finds the same hits, usually within 3 ms.
+- Chrome on Android also says when each reading was measured, so hits are judged by when they happened. Other browsers
+  don't, so there a hit can be judged up to about 10 ms late.
+- Chrome on the owner's Samsung doesn't buzz while the phone is on mute, though the app does.
 
 The version on this Mac works as before, with the racket app.
 

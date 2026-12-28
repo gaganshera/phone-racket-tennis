@@ -1,14 +1,18 @@
 import '@fontsource-variable/saira';
-import { MotionReader } from '../../shared/browser-motion.ts';
+import { MotionReader, type BrowserMotion } from '../../shared/browser-motion.ts';
 import { decode, encode, Kind, type Message, type PhoneInfo, type Player, type Reading } from '../../shared/messages.ts';
 import { find, NAMES } from '../dom.ts';
 import { callComputer, wait } from './connect.ts';
+import { listenToMotion } from './motion.ts';
 
 /** Each message repeats this many readings, so losing one or two costs nothing. */
 const REPEATED = 12;
 /** The fastest turn counted as full power. Browsers don't say what a phone can measure; most stop at 1000 or 2000. */
 const RANGE = (1000 * Math.PI) / 180;
 const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent);
+
+/** iPhones can't buzz from a web page, and Chrome doesn't while the phone is on mute. */
+const BUZZES = !APPLE && 'vibrate' in navigator;
 
 const title = find('#title'), detail = find('#detail'), go = find<HTMLButtonElement>('#go');
 const [, room, key, who] = /^#([a-z0-9]{16})\.([0-9a-f]{16})\.([12])$/.exec(location.hash) ?? [];
@@ -33,7 +37,7 @@ function receive(bytes: Uint8Array): void {
   if (message.kind === Kind.clockQuestion) send({ kind: Kind.clockAnswer, id: message.id, time: now });
   else if (message.kind === Kind.welcome && message.accepted) {
     document.body.classList.add('on');
-    if (title.textContent !== `${NAMES[player]}: ready`) say(`${NAMES[player]}: ready`, 'Look at the computer and play.\nHold tight, and keep this page open.');
+    if (title.textContent !== `${NAMES[player]}: ready`) say(`${NAMES[player]}: ready`, `Look at the computer and play.\nHold tight, and keep this page open.${BUZZES ? '\nHits buzz, unless the phone is on mute.' : ''}`);
   } else if (message.kind === Kind.buzz && !buzzed.includes(message.id)) {
     buzzed.push(message.id);
     if (buzzed.length > 20) buzzed.shift();
@@ -41,12 +45,9 @@ function receive(bytes: Uint8Array): void {
   }
 }
 
-function move(event: DeviceMotionEvent): void {
-  const { rotationRate: r, accelerationIncludingGravity: g } = event;
-  if (r?.alpha == null || r.beta == null || r.gamma == null || g?.x == null || g.y == null || g.z == null) return;
-  const now = performance.now(), t = Math.abs(event.timeStamp - now) < 500 ? event.timeStamp : now;
-  lastMotion = now;
-  const readings = reader.push({ t, rotation: { alpha: r.alpha, beta: r.beta, gamma: r.gamma }, gravity: { x: g.x, y: g.y, z: g.z } });
+function move(motion: BrowserMotion): void {
+  lastMotion = performance.now();
+  const readings = reader.push(motion);
   if (!readings.length) return;
   count += readings.length;
   recent = [...recent, ...readings].slice(-REPEATED);
@@ -76,7 +77,7 @@ async function start(): Promise<void> {
   go.hidden = true;
   void document.documentElement.requestFullscreen?.().catch(() => {});
   void stayAwake();
-  addEventListener('devicemotion', move);
+  listenToMotion(move);
   say(`${NAMES[player]}: connecting…`, 'Keep the game open on the computer.');
   await wait(800);
   if (!lastMotion) return say('No motion from this phone', 'It may have no gyroscope, or its browser blocks motion sensors. Check the site settings, or try another browser.');
