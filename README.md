@@ -5,7 +5,10 @@ plan. You can play a match against the computer or on two phones, or practise ag
 
 ## Play in the browser, with nothing on the phone
 
-You need [Node](https://nodejs.org) 22.12 or newer, a computer, and an Android phone or iPhone on the same Wi-Fi.
+**Play now: https://phantom-open.netlify.app** Open it on a computer, choose **Connect your phone**, scan the code with an
+Android phone or iPhone on the same Wi-Fi, and tap **Start** on the phone. Take the phone off mute to feel the hits.
+
+To run it from your own computer instead, you need [Node](https://nodejs.org) 22.12 or newer, a computer, and an Android phone or iPhone on the same Wi-Fi.
 
 ```bash
 git clone -b online https://github.com/gaganshera/phone-racket-tennis.git

@@ -249,6 +249,9 @@ counted as 19 swings in 20; the largest differences are shown too.
   moment was tried on the recordings: 3 ms sooner, but three times as many badly timed hits, so it was left out.
 - [x] The owner played version 2 with the phone off mute, and it felt better than version 1.
 - [x] `npm run online` plays it straight after cloning, with nothing on the internet.
+- [x] Published at https://phantom-open.netlify.app, by hand from this branch: pushing doesn't update it. The connect, rally and
+  reconnect test passes there, and the owner's Samsung connects as fast as before (nobody has swung it there yet).
+- [ ] Turn off the "Powered by Netlify" badge. It covers Blue's connection sign, and a thumb could hit it on the phone.
 - [ ] Try the Pixel.
 - [ ] Try an iPhone. The page asks for motion access there, and iPhones can't buzz.
 
